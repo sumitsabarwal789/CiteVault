@@ -60,7 +60,7 @@ function stubGithub() {
 describe("OAuth", () => {
   it("lists only configured providers", async () => {
     const res = await app.inject({ method: "GET", url: "/auth/providers" });
-    expect(res.json()).toEqual({ providers: ["github"] });
+    expect(res.json()).toEqual({ providers: ["github"], password: true });
     expect((await app.inject({ method: "GET", url: "/auth/google/start" })).statusCode).toBe(404);
   });
 

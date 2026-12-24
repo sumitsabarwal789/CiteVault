@@ -5,24 +5,25 @@ import { api, loginUrl } from "@/lib/api";
 
 const LABELS: Record<string, string> = { github: "Continue with GitHub", google: "Continue with Google" };
 
+/** OAuth buttons, shown only for providers the server has configured. */
 export function LoginButtons({ returnTo }: { returnTo: string }) {
-  const [providers, setProviders] = useState<string[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [providers, setProviders] = useState<string[]>([]);
 
   useEffect(() => {
     api<{ providers: string[] }>("/auth/providers").then(
       (r) => setProviders(r.providers),
-      () => setFailed(true),
+      () => setProviders([]),
     );
   }, []);
 
-  if (failed) return <p className="text-sm text-red-700">Can't reach the server. Try again in a moment.</p>;
-  if (!providers) return <p className="text-sm text-zinc-500">Loading…</p>;
-  if (providers.length === 0) {
-    return <p className="text-sm text-zinc-500">No sign-in providers are configured on the server.</p>;
-  }
+  if (providers.length === 0) return null;
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-3 text-xs text-zinc-500">
+        <span className="h-px flex-1 bg-zinc-200" />
+        or
+        <span className="h-px flex-1 bg-zinc-200" />
+      </div>
       {providers.map((p) => (
         <a
           key={p}

@@ -81,3 +81,39 @@ export async function userExists(db: Db, scope: TenantScope): Promise<boolean> {
   const { rowCount } = await db.query("SELECT 1 FROM users WHERE id = $1", [requireScope(scope)]);
   return rowCount === 1;
 }
+
+export class EmailTakenError extends Error {
+  constructor() {
+    super("An account with this email already exists");
+    this.name = "EmailTakenError";
+  }
+}
+
+/**
+ * Creates a password account. An email already in use (including by a
+ * GitHub/Google account) is refused rather than linked: attaching a password
+ * to an existing account without proving ownership would allow takeover.
+ */
+export async function createPasswordUser(
+  db: Db,
+  input: { email: string; passwordHash: string; displayName: string | null },
+): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    `INSERT INTO users (email, display_name, password_hash) VALUES ($1, $2, $3)
+     ON CONFLICT ((lower(email))) DO NOTHING
+     RETURNING id`,
+    [input.email, input.displayName, input.passwordHash],
+  );
+  const id = rows[0]?.id;
+  if (!id) throw new EmailTakenError();
+  return id;
+}
+
+/** Pre-authentication lookup for sign-in. Returns null when there is no such email. */
+export async function findPasswordCredentials(db: Db, email: string): Promise<{ id: string; passwordHash: string | null } | null> {
+  const { rows } = await db.query<{ id: string; passwordHash: string | null }>(
+    `SELECT id, password_hash AS "passwordHash" FROM users WHERE lower(email) = lower($1)`,
+    [email],
+  );
+  return rows[0] ?? null;
+}

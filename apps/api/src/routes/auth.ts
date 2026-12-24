@@ -1,11 +1,19 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
 import type { Env } from "../config/env.js";
 import type { Db } from "../db/pool.js";
-import { notFound } from "../lib/errors.js";
+import { HttpError, notFound, unauthorized } from "../lib/errors.js";
+import { createTenantScope } from "../lib/tenant.js";
 import { requireTenant } from "../plugins/auth.js";
-import { getUserProfile, upsertUserFromIdentity } from "../repositories/users.js";
+import {
+  createPasswordUser,
+  EmailTakenError,
+  findPasswordCredentials,
+  getUserProfile,
+  upsertUserFromIdentity,
+} from "../repositories/users.js";
+import { dummyHash, hashPassword, PASSWORD_MAX, PASSWORD_MIN, verifyPassword } from "../services/auth/password.js";
 import {
   authorizeUrl,
   completeAuth,
@@ -33,12 +41,80 @@ const storedState = z.object({
   returnTo: z.string(),
 });
 
+const email = z
+  .string()
+  .trim()
+  .max(254)
+  .pipe(z.email({ message: "Enter a valid email address" }));
+const registerBody = z.object({
+  email,
+  password: z
+    .string()
+    .min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`)
+    .max(PASSWORD_MAX, `Password must be at most ${PASSWORD_MAX} characters`),
+  displayName: z.string().trim().min(1).max(100).optional(),
+});
+// Login doesn't enforce the length policy (only the cost cap), so a policy
+// change never locks out existing accounts.
+const loginBody = z.object({ email, password: z.string().min(1).max(PASSWORD_MAX) });
+
 export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
   const { env, db, redis } = deps;
   const loginError = (code: string) => `${env.WEB_ORIGIN}/login?error=${encodeURIComponent(code)}`;
+  const trustedOrigins = [env.WEB_ORIGIN, env.API_PUBLIC_URL];
+  const authLimit = { rateLimit: { max: env.RATE_LIMIT_AUTH_MAX, timeWindow: "1 minute" } };
+
+  /**
+   * Register/login set a session cookie, so a cross-site form must not be able
+   * to call them (login CSRF). Browsers always send Origin on these POSTs; API
+   * clients without one are allowed.
+   */
+  const assertTrustedOrigin = (request: FastifyRequest) => {
+    const origin = request.headers.origin;
+    if (origin !== undefined && !trustedOrigins.includes(origin)) {
+      throw new HttpError(403, "CSRF_REJECTED", "Cross-site request rejected");
+    }
+  };
+
+  /** Sets the session cookie and returns the profile plus the token for API clients. */
+  const startSession = async (reply: FastifyReply, userId: string) => {
+    const token = await signSession(env, userId);
+    reply.setCookie(env.AUTH_COOKIE_NAME, token, sessionCookieOptions(env));
+    const user = await getUserProfile(db, createTenantScope(userId));
+    return { user, token, expiresIn: env.AUTH_SESSION_TTL_SECONDS };
+  };
 
   return async function (app: FastifyInstance) {
-    app.get("/auth/providers", { config: { public: true } }, async () => ({ providers: enabledProviders(env) }));
+    app.get("/auth/providers", { config: { public: true } }, async () => ({
+      providers: enabledProviders(env),
+      password: true,
+    }));
+
+    app.post("/auth/register", { config: { public: true, ...authLimit } }, async (request, reply) => {
+      assertTrustedOrigin(request);
+      const body = registerBody.parse(request.body);
+      const passwordHash = await hashPassword(body.password);
+      let userId: string;
+      try {
+        userId = await createPasswordUser(db, { email: body.email, passwordHash, displayName: body.displayName ?? null });
+      } catch (err) {
+        if (err instanceof EmailTakenError) throw new HttpError(409, "EMAIL_TAKEN", err.message);
+        throw err;
+      }
+      request.log.info({ userId }, "user registered");
+      return reply.code(201).send(await startSession(reply, userId));
+    });
+
+    app.post("/auth/login", { config: { public: true, ...authLimit } }, async (request, reply) => {
+      assertTrustedOrigin(request);
+      const body = loginBody.parse(request.body);
+      const creds = await findPasswordCredentials(db, body.email);
+      // Always run one scrypt verification so response time doesn't reveal
+      // whether the email exists or has a password.
+      const ok = await verifyPassword(body.password, creds?.passwordHash ?? (await dummyHash()));
+      if (!creds?.passwordHash || !ok) throw unauthorized("Invalid email or password");
+      return reply.send(await startSession(reply, creds.id));
+    });
 
     app.get("/auth/:provider/start", { config: { public: true } }, async (request, reply) => {
       const { provider } = providerParams.parse(request.params);

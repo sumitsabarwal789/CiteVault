@@ -41,6 +41,8 @@ const envSchema = z
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
     RATE_LIMIT_CHAT_MAX: z.coerce.number().int().positive().default(30),
     RATE_LIMIT_UPLOAD_MAX: z.coerce.number().int().positive().default(20),
+    /** Register/login attempts per IP per minute (brute-force guard). */
+    RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(10),
 
     // ---- Object storage ----
     STORAGE_DRIVER: z.enum(["s3", "local"]).default("s3"),

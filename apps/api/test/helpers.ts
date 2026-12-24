@@ -20,6 +20,7 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     RATE_LIMIT_MAX: "10000",
     RATE_LIMIT_CHAT_MAX: "10000",
     RATE_LIMIT_UPLOAD_MAX: "10000",
+    RATE_LIMIT_AUTH_MAX: "10000",
     ...overrides,
   });
 }

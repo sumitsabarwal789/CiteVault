@@ -27,7 +27,8 @@ Pick a model provider in `.env`:
 - **Cloud** (default): set `CLOUD_LLM_API_KEY`. Any OpenAI-compatible API works via `CLOUD_LLM_BASE_URL`.
 - **Ollama**: `LLM_PROVIDER=ollama`, then `ollama pull qwen3-embedding:4b` and `ollama pull llama3.1`.
 
-To sign in, create a GitHub and/or Google OAuth app and put its ID and secret in `.env`.
+Sign up with email and password at http://localhost:3000/signup. GitHub/Google sign-in is optional:
+create an OAuth app and put its ID and secret in `.env`.
 Callback URLs: `http://localhost:4000/auth/github/callback` and `http://localhost:4000/auth/google/callback`.
 
 Then, in three terminals:
@@ -69,8 +70,9 @@ nothing relevant is found, it refuses without calling the model.
 `documents(id, user_id)` as a pair, so a chunk can't belong to another user's document.
 Another user's document returns 404.
 
-**Sessions.** GitHub or Google OAuth (state plus PKCE, state is single-use and stored in Redis) issues
-an HS256 JWT in an httpOnly, SameSite=Lax cookie. API clients can send the same JWT as a bearer token.
+**Sessions.** Email and password sign-in (scrypt hashes, constant-time checks, the same error for
+unknown emails and wrong passwords, 10 attempts per minute per IP) or GitHub/Google OAuth (state plus
+PKCE, state is single-use and stored in Redis). Either way the API issues an HS256 JWT in an httpOnly, SameSite=Lax cookie. API clients can send the same JWT as a bearer token.
 Cookie-authenticated writes must come from `WEB_ORIGIN` (CSRF check). Rate limits are per user or
 per IP and stored in Redis.
 
