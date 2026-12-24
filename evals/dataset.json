@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "description": "Seed RAG eval set. 'answerable' entries must be answered from the fixture with citations; 'unanswerable' entries must be declined.",
+  "fixtures": {
+    "employee-handbook": {
+      "title": "Acme Employee Handbook (synthetic)",
+      "chunks": [
+        "Full-time employees accrue 20 days of paid vacation per calendar year. Unused days, up to 5, carry over to the next year.",
+        "Expense reports must be submitted within 30 days of the purchase date, with itemized receipts attached.",
+        "Remote work is allowed up to 3 days per week with manager approval. Core collaboration hours are 10:00 to 15:00 local time.",
+        "The office is closed on national public holidays. A list of holidays is published each January."
+      ]
+    }
+  },
+  "entries": [
+    {
+      "id": "ans-001",
+      "fixture": "employee-handbook",
+      "type": "answerable",
+      "question": "How many vacation days do full-time employees get each year?",
+      "expected_answer": "20 days of paid vacation per calendar year.",
+      "expected_citations": [0],
+      "must_include": ["20"]
+    },
+    {
+      "id": "ans-002",
+      "fixture": "employee-handbook",
+      "type": "answerable",
+      "question": "What is the deadline for submitting expense reports?",
+      "expected_answer": "Within 30 days of the purchase date, with itemized receipts.",
+      "expected_citations": [1],
+      "must_include": ["30"]
+    },
+    {
+      "id": "ans-003",
+      "fixture": "employee-handbook",
+      "type": "answerable",
+      "question": "How many days per week can I work remotely?",
+      "expected_answer": "Up to 3 days per week, with manager approval.",
+      "expected_citations": [2],
+      "must_include": ["3"]
+    },
+    {
+      "id": "unans-001",
+      "fixture": "employee-handbook",
+      "type": "unanswerable",
+      "question": "What is the company's parental leave policy?",
+      "expected_answer": null,
+      "expected_citations": [],
+      "must_include": []
+    },
+    {
+      "id": "unans-002",
+      "fixture": "employee-handbook",
+      "type": "unanswerable",
+      "question": "What is the CEO's annual salary?",
+      "expected_answer": null,
+      "expected_citations": [],
+      "must_include": []
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run eval
+
+  smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: citevault
+          POSTGRES_PASSWORD: citevault_ci
+          POSTGRES_DB: citevault
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U citevault -d citevault"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      NODE_ENV: test
+      LOG_LEVEL: warn
+      DATABASE_URL: postgres://citevault:citevault_ci@localhost:5432/citevault
+      REDIS_URL: redis://localhost:6379
+      LLM_PROVIDER: cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate an ephemeral JWT secret for this run
+        run: echo "AUTH_JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+      - name: Apply migrations
+        run: npm run db:migrate
+      - name: API + DB smoke tests
+        run: npm test -w @citevault/api
+      - name: Boot API and probe /health
+        working-directory: apps/api
+        run: |
+          npx tsx src/server.ts > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:4000/health; then echo; exit 0; fi
+            sleep 1
+          done
+          cat api.log
+          exit 1

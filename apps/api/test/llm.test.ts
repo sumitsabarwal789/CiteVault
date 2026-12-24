@@ -1,0 +1,133 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CloudProvider } from "../src/services/llm/cloud.js";
+import { OllamaProvider } from "../src/services/llm/ollama.js";
+import type { ChatChunk } from "../src/services/llm/provider.js";
+import { LlmError } from "../src/lib/errors.js";
+
+const DIM = 4;
+
+function streamResponse(lines: string[]): Response {
+  const enc = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      // Split mid-line to exercise buffering across chunks.
+      const all = lines.join("\n") + "\n";
+      const mid = Math.floor(all.length / 2);
+      controller.enqueue(enc.encode(all.slice(0, mid)));
+      controller.enqueue(enc.encode(all.slice(mid)));
+      controller.close();
+    },
+  });
+  return new Response(body, { status: 200 });
+}
+
+async function collect(it: AsyncIterable<ChatChunk>): Promise<ChatChunk[]> {
+  const out: ChatChunk[] = [];
+  for await (const c of it) out.push(c);
+  return out;
+}
+
+const cloud = () =>
+  new CloudProvider({
+    baseUrl: "https://llm.test/v1/",
+    apiKey: "test-key",
+    chatModel: "chat-m",
+    embedModel: "embed-m",
+    embeddingDim: DIM,
+    timeoutMs: 1_000,
+  });
+
+const ollama = () =>
+  new OllamaProvider({ baseUrl: "http://ollama.test", chatModel: "c", embedModel: "e", embeddingDim: DIM, timeoutMs: 1_000 });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("CloudProvider", () => {
+  it("refuses to construct without an API key", () => {
+    expect(
+      () => new CloudProvider({ baseUrl: "https://x", apiKey: "", chatModel: "a", embedModel: "b", embeddingDim: DIM, timeoutMs: 1 }),
+    ).toThrow(LlmError);
+  });
+
+  it("embeds and restores input order", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        model: "embed-m",
+        data: [
+          { index: 1, embedding: [0, 1, 0, 0] },
+          { index: 0, embedding: [1, 0, 0, 0] },
+        ],
+        usage: { prompt_tokens: 7 },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await cloud().embed(["a", "b"]);
+    expect(res.embeddings).toEqual([
+      [1, 0, 0, 0],
+      [0, 1, 0, 0],
+    ]);
+    expect(res.usage?.promptTokens).toBe(7);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://llm.test/v1/embeddings");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer test-key");
+  });
+
+  it("rejects embeddings with the wrong dimension", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ model: "m", data: [{ index: 0, embedding: [1, 2] }] })));
+    await expect(cloud().embed(["a"])).rejects.toThrow(/dimensions/);
+  });
+
+  it("surfaces HTTP errors as LlmError", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("rate limited", { status: 429 })));
+    await expect(cloud().embed(["a"])).rejects.toMatchObject({ name: "LlmError", status: 429 });
+  });
+
+  it("parses an SSE chat stream with usage", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        streamResponse([
+          'data: {"choices":[{"delta":{"content":"Hel"}}]}',
+          "",
+          'data: {"choices":[{"delta":{"content":"lo"},"finish_reason":"stop"}]}',
+          'data: {"choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2}}',
+          "data: [DONE]",
+        ]),
+      ),
+    );
+    const chunks = await collect(cloud().streamChat({ messages: [{ role: "user", content: "hi" }] }));
+    expect(chunks).toEqual([
+      { type: "delta", text: "Hel" },
+      { type: "delta", text: "lo" },
+      { type: "done", finishReason: "stop", usage: { promptTokens: 3, completionTokens: 2 } },
+    ]);
+  });
+});
+
+describe("OllamaProvider", () => {
+  it("parses an NDJSON chat stream", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        streamResponse([
+          '{"message":{"content":"Hi"},"done":false}',
+          '{"message":{"content":" there"},"done":false}',
+          '{"done":true,"done_reason":"stop","prompt_eval_count":4,"eval_count":2}',
+        ]),
+      ),
+    );
+    const chunks = await collect(ollama().streamChat({ messages: [{ role: "user", content: "hi" }] }));
+    expect(chunks.map((c) => (c.type === "delta" ? c.text : "|"))).toEqual(["Hi", " there", "|"]);
+    expect(chunks.at(-1)).toMatchObject({ usage: { promptTokens: 4, completionTokens: 2 } });
+  });
+
+  it("errors when the stream ends without done", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => streamResponse(['{"message":{"content":"x"},"done":false}'])));
+    await expect(collect(ollama().streamChat({ messages: [] }))).rejects.toThrow(/without a done event/);
+  });
+
+  it("rejects mismatched embedding dimensions", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ model: "e", embeddings: [[1, 2, 3]] })));
+    await expect(ollama().embed(["a"])).rejects.toThrow(/schema expects 4/);
+  });
+});
