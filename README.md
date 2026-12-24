@@ -15,10 +15,23 @@ TypeScript monorepo (npm workspaces):
 
 Requires Node 22.12+ and Docker.
 
+### Everything in Docker (simplest)
+
+```bash
+cp .env.example .env            # then set AUTH_JWT_SECRET (command is in the file)
+npm run up                      # builds and (re)starts everything; run again after code changes
+```
+
+The web app is at http://localhost:3000 and the API at http://localhost:4000. `npm run logs` follows
+the API, worker and web logs; `npm run down` stops everything (your data is kept). The containers read
+`.env`, with the service addresses overridden to point at each other.
+
+### Developing with hot reload
+
 ```bash
 npm install
 cp .env.example .env            # then set AUTH_JWT_SECRET (command is in the file)
-npm run services:up             # Postgres 17 + pgvector, Redis, SeaweedFS (S3)
+npm run services:up             # just Postgres 17 + pgvector, Redis, SeaweedFS (S3)
 npm run db:migrate
 ```
 

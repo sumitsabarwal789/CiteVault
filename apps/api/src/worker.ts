@@ -20,7 +20,21 @@ async function main() {
   const storage = createStorage(env);
   await storage.init();
   const llm = llmAccessor(env);
-  if (!llm.configured) throw new Error(`LLM provider "${env.LLM_PROVIDER}" is not configured; the worker cannot embed documents`);
+  if (!llm.configured) {
+    // Stay up without taking jobs, so a container doesn't crash-loop and
+    // uploads wait in the queue until a provider is configured and the
+    // worker restarted.
+    const msg = `LLM provider "${env.LLM_PROVIDER}" is not configured (set CLOUD_LLM_API_KEY or LLM_PROVIDER=ollama); not processing documents`;
+    log.error(msg);
+    const timer = setInterval(() => log.error(msg), 5 * 60_000);
+    const stop = () => {
+      clearInterval(timer);
+      void db.end().finally(() => process.exit(0));
+    };
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+    return;
+  }
 
   const deps = {
     db,

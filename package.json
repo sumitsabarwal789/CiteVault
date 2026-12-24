@@ -10,8 +10,10 @@
     "evals"
   ],
   "scripts": {
-    "services:up": "docker compose up -d --wait",
-    "services:down": "docker compose down",
+    "up": "docker compose up -d --build --wait",
+    "services:up": "docker compose up -d --wait postgres redis s3",
+    "down": "docker compose down",
+    "logs": "docker compose logs -f api worker web",
     "db:migrate": "npm run migrate -w @citevault/api",
     "dev:api": "npm run dev -w @citevault/api",
     "dev:web": "npm run dev -w @citevault/web",
