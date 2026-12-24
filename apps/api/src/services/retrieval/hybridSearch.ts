@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getDbCapabilities } from "../../db/capabilities.js";
 import type { Db } from "../../db/pool.js";
 import { assertUuid, requireScope, type TenantScope } from "../../lib/tenant.js";
 import { toVectorLiteral } from "./vector.js";
@@ -106,12 +107,19 @@ export async function hybridSearch(
   });
   const vector = toVectorLiteral(params.queryEmbedding, embeddingDim);
 
+  const caps = await getDbCapabilities(db);
   const client = await db.connect();
   try {
     await client.query("BEGIN READ ONLY");
-    // pgvector >= 0.8: keep scanning the HNSW graph until enough rows pass the
-    // user/doc filter, instead of returning a short list (constant, not input).
-    await client.query("SET LOCAL hnsw.iterative_scan = relaxed_order");
+    // The HNSW index is global, so the user/doc filter applies after the graph
+    // walk; without help a selective filter returns a short list.
+    if (caps.iterativeScan) {
+      // pgvector >= 0.8: keep walking until enough rows pass the filter.
+      await client.query("SET LOCAL hnsw.iterative_scan = relaxed_order");
+    } else {
+      // Older pgvector: widen the candidate list instead (default 40).
+      await client.query("SET LOCAL hnsw.ef_search = 400");
+    }
     const { rows } = await client.query<HybridSearchHit>(HYBRID_SEARCH_SQL, [
       userId,
       docId,

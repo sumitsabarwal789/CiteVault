@@ -28,6 +28,27 @@ services:
       timeout: 3s
       retries: 30
 
+  # S3-compatible object storage for local dev. MinIO no longer publishes
+  # community images, so this uses SeaweedFS's all-in-one dev mode; the API
+  # talks plain S3 and works unchanged against AWS S3, R2, etc.
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    command: ["mini", "-dir=/data", "-bucket=citevault-documents", "-admin.ui=false"]
+    environment:
+      # Local-only credentials; the S3 gateway rejects requests not signed with them.
+      AWS_ACCESS_KEY_ID: citevault
+      AWS_SECRET_ACCESS_KEY: citevault_dev_secret
+    ports:
+      - "${S3_PORT:-8333}:8333"
+    volumes:
+      - s3data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
 volumes:
   pgdata:
   redisdata:
+  s3data:

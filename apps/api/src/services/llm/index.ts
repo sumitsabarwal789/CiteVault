@@ -15,6 +15,7 @@ export function createLlmProvider(env: Env): LlmProvider {
         chatModel: env.CLOUD_LLM_CHAT_MODEL,
         embedModel: env.CLOUD_LLM_EMBED_MODEL,
         embeddingDim: env.EMBEDDING_DIM,
+        sendDimensions: env.CLOUD_LLM_EMBED_SEND_DIMENSIONS,
         timeoutMs: env.LLM_TIMEOUT_MS,
       });
     case "ollama":
@@ -23,18 +24,28 @@ export function createLlmProvider(env: Env): LlmProvider {
         chatModel: env.OLLAMA_CHAT_MODEL,
         embedModel: env.OLLAMA_EMBED_MODEL,
         embeddingDim: env.EMBEDDING_DIM,
+        sendDimensions: env.OLLAMA_EMBED_SEND_DIMENSIONS,
         timeoutMs: env.LLM_TIMEOUT_MS,
       });
   }
-}
-
-/** Resolves the provider once, on first use, so boot doesn't depend on LLM credentials outside production. */
-export function lazyLlmProvider(env: Env): () => LlmProvider {
-  let instance: LlmProvider | undefined;
-  return () => (instance ??= createLlmProvider(env));
 }
 
 /** Whether the selected provider has what it needs, without making a network call. */
 export function llmConfigured(env: Env): boolean {
   return env.LLM_PROVIDER === "ollama" || Boolean(env.CLOUD_LLM_API_KEY);
 }
+
+/**
+ * Resolves the provider on first use, so boot doesn't depend on LLM credentials
+ * outside production. Pass `override` (tests) to bypass env entirely.
+ */
+export function llmAccessor(env: Env, override?: LlmProvider): { get(): LlmProvider; configured: boolean; name: string } {
+  let instance: LlmProvider | undefined = override;
+  return {
+    get: () => (instance ??= createLlmProvider(env)),
+    configured: override ? true : llmConfigured(env),
+    name: override?.name ?? env.LLM_PROVIDER,
+  };
+}
+
+export type LlmAccessor = ReturnType<typeof llmAccessor>;

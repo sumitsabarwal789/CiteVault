@@ -1,48 +1,66 @@
 import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
+import { getDbCapabilities } from "../db/capabilities.js";
 import type { Db } from "../db/pool.js";
+import type { ObjectStorage } from "../services/storage/index.js";
 
 type CheckStatus = "ok" | "error";
+interface Check {
+  status: CheckStatus;
+  latencyMs: number;
+  error?: string;
+  detail?: Record<string, unknown>;
+}
 
-async function timed(fn: () => Promise<unknown>, timeoutMs = 2_000): Promise<{ status: CheckStatus; latencyMs: number; error?: string }> {
+async function timed(fn: () => Promise<Record<string, unknown> | void>, timeoutMs = 2_000): Promise<Check> {
   const start = performance.now();
   try {
-    await Promise.race([
+    const detail = await Promise.race([
       fn(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error(`timed out after ${timeoutMs}ms`)), timeoutMs).unref()),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${timeoutMs}ms`)), timeoutMs).unref()),
     ]);
-    return { status: "ok", latencyMs: Math.round(performance.now() - start) };
+    return { status: "ok", latencyMs: Math.round(performance.now() - start), ...(detail ? { detail } : {}) };
   } catch (err) {
     return { status: "error", latencyMs: Math.round(performance.now() - start), error: (err as Error).message };
   }
 }
 
-export function healthRoutes(deps: { db: Db; redis: Redis; llmProvider: string; llmConfigured: boolean }) {
+export function healthRoutes(deps: {
+  db: Db;
+  redis: Redis;
+  storage: ObjectStorage;
+  embeddingDim: number;
+  llm: { name: string; configured: boolean };
+}) {
   return async function (app: FastifyInstance) {
     // Liveness: the process is up. No dependencies.
-    app.get("/health/live", { config: { public: true } }, async () => ({ status: "ok" }));
+    app.get("/health/live", { config: { public: true, rateLimit: false } }, async () => ({ status: "ok" }));
 
-    // Readiness: Postgres (with pgvector + migrations applied) and Redis respond.
+    // Readiness: Postgres (migrated, pgvector, matching embedding width), Redis, object storage.
     app.get("/health", { config: { public: true } }, async (_request, reply) => {
-      const [postgres, redis] = await Promise.all([
+      const [postgres, redis, storage] = await Promise.all([
         timed(async () => {
-          const { rows } = await deps.db.query<{ vector: string | null; migrated: boolean }>(
-            `SELECT (SELECT extversion FROM pg_extension WHERE extname = 'vector') AS vector,
-                    to_regclass('public.document_chunks') IS NOT NULL AS migrated`,
-          );
-          if (!rows[0]?.vector) throw new Error("pgvector extension not installed");
-          if (!rows[0].migrated) throw new Error("migrations not applied");
+          const caps = await getDbCapabilities(deps.db);
+          await deps.db.query("SELECT 1");
+          if (caps.embeddingDim !== deps.embeddingDim) {
+            throw new Error(`EMBEDDING_DIM=${deps.embeddingDim} but schema has vector(${caps.embeddingDim})`);
+          }
+          return { pgvector: caps.pgvectorVersion, embeddingDim: caps.embeddingDim, iterativeScan: caps.iterativeScan };
         }),
         timed(async () => {
           const pong = await deps.redis.ping();
           if (pong !== "PONG") throw new Error(`unexpected PING reply: ${pong}`);
         }),
+        timed(async () => {
+          await deps.storage.ping();
+          return { driver: deps.storage.driver };
+        }),
       ]);
-      const ok = postgres.status === "ok" && redis.status === "ok";
+      const ok = [postgres, redis, storage].every((c) => c.status === "ok");
       return reply.code(ok ? 200 : 503).send({
         status: ok ? "ok" : "degraded",
-        checks: { postgres, redis },
-        llm: { provider: deps.llmProvider, configured: deps.llmConfigured },
+        checks: { postgres, redis, storage },
+        llm: deps.llm,
       });
     });
   };

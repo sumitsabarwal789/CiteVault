@@ -18,7 +18,7 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "eval": "npm run eval -w @citevault/evals"
+    "eval": "npm run eval -w @citevault/evals --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

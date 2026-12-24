@@ -1,0 +1,86 @@
+# CiteVault
+
+Upload a document, ask questions about it, and get answers that cite the passages they come from.
+
+TypeScript monorepo (npm workspaces):
+
+| Path | What it is |
+| --- | --- |
+| `apps/api` | Fastify API: auth, uploads, hybrid search, streaming chat. Also the ingestion worker (`src/worker.ts`). |
+| `apps/web` | Next.js (App Router) + Tailwind: sign-in, documents, chat. |
+| `db/migrations` | Plain SQL migrations, applied in order by `npm run db:migrate`. |
+| `evals` | RAG eval dataset and runner. |
+
+## Run it locally
+
+Requires Node 22.12+ and Docker.
+
+```bash
+npm install
+cp .env.example .env            # then set AUTH_JWT_SECRET (command is in the file)
+npm run services:up             # Postgres 17 + pgvector, Redis, SeaweedFS (S3)
+npm run db:migrate
+```
+
+Pick a model provider in `.env`:
+
+- **Cloud** (default): set `CLOUD_LLM_API_KEY`. Any OpenAI-compatible API works via `CLOUD_LLM_BASE_URL`.
+- **Ollama**: `LLM_PROVIDER=ollama`, then `ollama pull qwen3-embedding:4b` and `ollama pull llama3.1`.
+
+To sign in, create a GitHub and/or Google OAuth app and put its ID and secret in `.env`.
+Callback URLs: `http://localhost:4000/auth/github/callback` and `http://localhost:4000/auth/google/callback`.
+
+Then, in three terminals:
+
+```bash
+npm run dev:api                          # http://localhost:4000
+npm run dev:worker -w @citevault/api     # processes uploads
+npm run dev:web                          # http://localhost:3000
+```
+
+Without OAuth set up, `npm run token:dev -w @citevault/api -- you@example.com` prints a one-hour
+bearer token for API calls.
+
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test                                 # needs services:up + db:migrate
+curl http://localhost:4000/health        # 200 when Postgres, Redis and storage are reachable
+EVAL_TOKEN=<token> npm run eval          # needs API + worker running and a model configured
+```
+
+## How it works
+
+**Upload → ingest.** `POST /v1/documents` (PDF, TXT, Markdown) checks the file type from its bytes,
+stores the file under `users/{userId}/documents/{docId}/source` and queues a BullMQ job. The worker
+extracts text page by page, splits it into chunks that never cross a page (about 2,000 characters,
+200 overlap), embeds them, and writes them in one transaction. Files that can never be parsed fail
+straight away; other errors retry three times with backoff.
+
+**Ask.** `POST /v1/documents/:docId/chat` embeds the question, runs hybrid search (pgvector cosine
+plus Postgres full text, combined with Reciprocal Rank Fusion) inside that one document, and streams
+the answer as server-sent events: `sources`, then `delta`s, then `done` with the citations. If
+nothing relevant is found, it refuses without calling the model.
+
+**Tenancy.** Every route needs a session unless it's marked public. Every data-access helper takes a
+`TenantScope` that only the auth plugin can create, and filters on `user_id`. Chunks reference
+`documents(id, user_id)` as a pair, so a chunk can't belong to another user's document.
+Another user's document returns 404.
+
+**Sessions.** GitHub or Google OAuth (state plus PKCE, state is single-use and stored in Redis) issues
+an HS256 JWT in an httpOnly, SameSite=Lax cookie. API clients can send the same JWT as a bearer token.
+Cookie-authenticated writes must come from `WEB_ORIGIN` (CSRF check). Rate limits are per user or
+per IP and stored in Redis.
+
+**Storage.** An S3 adapter works with AWS S3, R2, SeaweedFS and others. Local dev and CI use
+SeaweedFS because MinIO no longer publishes community images. There's also a local-disk adapter for
+development, which is refused in production.
+
+## Configuration notes
+
+- `EMBEDDING_DIM` must match `vector(N)` on `document_chunks.embedding`; the API and worker refuse
+  to start otherwise. Change both together with a new migration, and rebuild the HNSW index.
+- On pgvector 0.8+ search uses `hnsw.iterative_scan`; older versions fall back to a larger `ef_search`.
+- Set `CLOUD_LLM_EMBED_SEND_DIMENSIONS=false` for providers that reject the `dimensions` field.

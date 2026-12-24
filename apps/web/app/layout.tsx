@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { UserMenu } from "@/components/UserMenu";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/documents" className="text-zinc-600 hover:text-zinc-900">
               Documents
             </Link>
+            <UserMenu />
           </nav>
         </header>
         <main className="mx-auto max-w-4xl px-6 py-10">{children}</main>

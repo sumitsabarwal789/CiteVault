@@ -9,6 +9,8 @@ export interface CloudConfig {
   chatModel: string;
   embedModel: string;
   embeddingDim: number;
+  /** Send `dimensions` in embedding requests (OpenAI text-embedding-3 supports it; some providers reject it). */
+  sendDimensions: boolean;
   timeoutMs: number;
 }
 
@@ -65,7 +67,7 @@ export class CloudProvider implements LlmProvider {
       const res = await postJson(
         "cloud",
         `${this.#cfg.baseUrl}/embeddings`,
-        { model: this.embedModel, input: batch, dimensions: this.#cfg.embeddingDim },
+        { model: this.embedModel, input: batch, ...(this.#cfg.sendDimensions ? { dimensions: this.#cfg.embeddingDim } : {}) },
         { headers: this.#headers(), signal: withTimeout(this.#cfg.timeoutMs, options.signal) },
       );
       const parsed = embeddingsResponse.safeParse(await res.json());

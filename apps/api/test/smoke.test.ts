@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
-import { loadEnv, type Env } from "../src/config/env.js";
+import type { Env } from "../src/config/env.js";
 import { runMigrations } from "../src/db/migrate.js";
 import { createPool, type Db } from "../src/db/pool.js";
 import { createTenantScope } from "../src/lib/tenant.js";
 import { insertChunks } from "../src/repositories/chunks.js";
 import { createDocument, getDocument, listDocuments } from "../src/repositories/documents.js";
 import { hybridSearch } from "../src/services/retrieval/hybridSearch.js";
-import { createUser, signToken, spikeVector } from "./helpers.js";
+import { createUser, FakeQueue, signToken, spikeVector, tempStorage, testEnv } from "./helpers.js";
 
 let env: Env;
 let db: Db;
@@ -18,14 +18,14 @@ let userB: string;
 let docA: string;
 
 beforeAll(async () => {
-  env = loadEnv({ ...process.env, NODE_ENV: "test", LOG_LEVEL: "silent" });
+  env = testEnv();
   await runMigrations(env.DATABASE_URL);
   // Idempotent: a second run applies nothing.
   const second = await runMigrations(env.DATABASE_URL);
   expect(second.applied).toEqual([]);
 
   db = createPool(env.DATABASE_URL);
-  app = await buildApp(env, { db });
+  app = await buildApp(env, { db, storage: tempStorage(), queue: new FakeQueue() });
   await app.ready();
 
   userA = await createUser(db);
@@ -64,6 +64,8 @@ describe("health", () => {
     expect(body.status).toBe("ok");
     expect(body.checks.postgres.status).toBe("ok");
     expect(body.checks.redis.status).toBe("ok");
+    expect(body.checks.storage.status).toBe("ok");
+    expect(body.checks.postgres.detail.embeddingDim).toBe(env.EMBEDDING_DIM);
   });
 
   it("liveness needs no auth", async () => {

@@ -1,9 +1,23 @@
 import { loadEnv } from "./config/env.js";
 import { buildApp } from "./app.js";
+import { assertEmbeddingDim } from "./db/capabilities.js";
+import { createPool } from "./db/pool.js";
+import { createStorage } from "./services/storage/index.js";
 
 async function main() {
   const env = loadEnv();
-  const app = await buildApp(env);
+
+  // Fail fast on schema/config drift and unreachable storage.
+  const db = createPool(env.DATABASE_URL);
+  const caps = await assertEmbeddingDim(db, env.EMBEDDING_DIM);
+  const storage = createStorage(env);
+  await storage.init();
+
+  const app = await buildApp(env, { db, storage });
+  app.addHook("onClose", async () => {
+    await db.end();
+  });
+  app.log.info({ pgvector: caps.pgvectorVersion, iterativeScan: caps.iterativeScan, storage: storage.driver }, "startup checks passed");
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, "shutting down");

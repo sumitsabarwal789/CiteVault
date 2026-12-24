@@ -15,15 +15,20 @@ export interface DocumentRow {
   updatedAt: Date;
 }
 
+/** Internal shape for the ingestion worker; never returned to clients. */
+export interface DocumentForIngest extends DocumentRow {
+  storageKey: string | null;
+}
+
 const DOCUMENT_COLUMNS = `
   id, title, mime_type AS "mimeType", byte_size::float8 AS "byteSize", status, error,
   page_count AS "pageCount", created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 export interface ListDocumentsOptions {
-  status?: DocumentStatus;
+  status?: DocumentStatus | undefined;
   limit: number;
   /** Keyset cursor: return documents created strictly before this time. */
-  before?: Date;
+  before?: Date | undefined;
 }
 
 /** Lists the scoped user's documents, newest first. */
@@ -46,8 +51,18 @@ export async function listDocuments(db: Db, scope: TenantScope, opts: ListDocume
 export async function getDocument(db: Db, scope: TenantScope, docId: string): Promise<DocumentRow | null> {
   const userId = requireScope(scope);
   const id = assertUuid(docId, "docId");
-  const { rows } = await db.query<DocumentRow>(
-    `SELECT ${DOCUMENT_COLUMNS} FROM documents WHERE user_id = $1 AND id = $2`,
+  const { rows } = await db.query<DocumentRow>(`SELECT ${DOCUMENT_COLUMNS} FROM documents WHERE user_id = $1 AND id = $2`, [
+    userId,
+    id,
+  ]);
+  return rows[0] ?? null;
+}
+
+export async function getDocumentForIngest(db: Db, scope: TenantScope, docId: string): Promise<DocumentForIngest | null> {
+  const userId = requireScope(scope);
+  const id = assertUuid(docId, "docId");
+  const { rows } = await db.query<DocumentForIngest>(
+    `SELECT ${DOCUMENT_COLUMNS}, storage_key AS "storageKey" FROM documents WHERE user_id = $1 AND id = $2`,
     [userId, id],
   );
   return rows[0] ?? null;
@@ -75,10 +90,53 @@ export async function createDocument(db: Db, scope: TenantScope, input: CreateDo
   return row;
 }
 
-/** Deletes a document (and its chunks via FK cascade) if owned by the scoped user. */
-export async function deleteDocument(db: Db, scope: TenantScope, docId: string): Promise<boolean> {
+export async function setDocumentStorageKey(db: Db, scope: TenantScope, docId: string, storageKey: string): Promise<boolean> {
   const userId = requireScope(scope);
   const id = assertUuid(docId, "docId");
-  const { rowCount } = await db.query("DELETE FROM documents WHERE user_id = $1 AND id = $2", [userId, id]);
+  const { rowCount } = await db.query("UPDATE documents SET storage_key = $3 WHERE user_id = $1 AND id = $2", [
+    userId,
+    id,
+    storageKey,
+  ]);
   return rowCount === 1;
+}
+
+export interface StatusUpdate {
+  error?: string | null;
+  pageCount?: number | null;
+}
+
+/** Updates processing status for a document the scoped user owns. Returns false if it no longer exists. */
+export async function setDocumentStatus(
+  db: Db,
+  scope: TenantScope,
+  docId: string,
+  status: DocumentStatus,
+  update: StatusUpdate = {},
+): Promise<boolean> {
+  const userId = requireScope(scope);
+  const id = assertUuid(docId, "docId");
+  const { rowCount } = await db.query(
+    `UPDATE documents
+        SET status = $3,
+            error = $4,
+            page_count = COALESCE($5, page_count)
+      WHERE user_id = $1 AND id = $2`,
+    [userId, id, status, update.error ?? null, update.pageCount ?? null],
+  );
+  return rowCount === 1;
+}
+
+/**
+ * Deletes a document (chunks cascade) if owned by the scoped user.
+ * Returns its storage key so the caller can remove the object, or null if nothing was deleted.
+ */
+export async function deleteDocument(db: Db, scope: TenantScope, docId: string): Promise<{ storageKey: string | null } | null> {
+  const userId = requireScope(scope);
+  const id = assertUuid(docId, "docId");
+  const { rows } = await db.query<{ storageKey: string | null }>(
+    `DELETE FROM documents WHERE user_id = $1 AND id = $2 RETURNING storage_key AS "storageKey"`,
+    [userId, id],
+  );
+  return rows[0] ?? null;
 }

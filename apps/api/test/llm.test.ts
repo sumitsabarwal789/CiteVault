@@ -34,18 +34,19 @@ const cloud = () =>
     chatModel: "chat-m",
     embedModel: "embed-m",
     embeddingDim: DIM,
+    sendDimensions: true,
     timeoutMs: 1_000,
   });
 
 const ollama = () =>
-  new OllamaProvider({ baseUrl: "http://ollama.test", chatModel: "c", embedModel: "e", embeddingDim: DIM, timeoutMs: 1_000 });
+  new OllamaProvider({ baseUrl: "http://ollama.test", chatModel: "c", embedModel: "e", embeddingDim: DIM, sendDimensions: true, timeoutMs: 1_000 });
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("CloudProvider", () => {
   it("refuses to construct without an API key", () => {
     expect(
-      () => new CloudProvider({ baseUrl: "https://x", apiKey: "", chatModel: "a", embedModel: "b", embeddingDim: DIM, timeoutMs: 1 }),
+      () => new CloudProvider({ baseUrl: "https://x", apiKey: "", chatModel: "a", embedModel: "b", embeddingDim: DIM, sendDimensions: true, timeoutMs: 1 }),
     ).toThrow(LlmError);
   });
 
@@ -129,5 +130,29 @@ describe("OllamaProvider", () => {
   it("rejects mismatched embedding dimensions", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ model: "e", embeddings: [[1, 2, 3]] })));
     await expect(ollama().embed(["a"])).rejects.toThrow(/schema expects 4/);
+  });
+});
+
+describe("dimensions parameter", () => {
+  const bodyOf = (mock: ReturnType<typeof vi.fn>) => JSON.parse((mock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+  const okEmbed = () => Response.json({ model: "m", data: [{ index: 0, embedding: [1, 0, 0, 0] }] });
+
+  it("cloud sends dimensions by default and omits it when disabled", async () => {
+    const on = vi.fn(async () => okEmbed());
+    vi.stubGlobal("fetch", on);
+    await cloud().embed(["a"]);
+    expect(bodyOf(on).dimensions).toBe(DIM);
+
+    const off = vi.fn(async () => okEmbed());
+    vi.stubGlobal("fetch", off);
+    await new CloudProvider({ baseUrl: "https://llm.test/v1", apiKey: "k", chatModel: "c", embedModel: "e", embeddingDim: DIM, sendDimensions: false, timeoutMs: 1_000 }).embed(["a"]);
+    expect(bodyOf(off)).not.toHaveProperty("dimensions");
+  });
+
+  it("ollama sends dimensions so larger models truncate to the schema width", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ model: "e", embeddings: [[1, 0, 0, 0]] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await ollama().embed(["a"]);
+    expect(bodyOf(fetchMock).dimensions).toBe(DIM);
   });
 });

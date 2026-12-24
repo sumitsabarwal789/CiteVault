@@ -8,6 +8,8 @@ export interface OllamaConfig {
   chatModel: string;
   embedModel: string;
   embeddingDim: number;
+  /** Send `dimensions` so models with a larger native width (e.g. qwen3-embedding) truncate to EMBEDDING_DIM. */
+  sendDimensions: boolean;
   timeoutMs: number;
 }
 
@@ -44,7 +46,7 @@ export class OllamaProvider implements LlmProvider {
     const res = await postJson(
       "ollama",
       `${this.#cfg.baseUrl}/api/embed`,
-      { model: this.embedModel, input: texts },
+      { model: this.embedModel, input: texts, ...(this.#cfg.sendDimensions ? { dimensions: this.#cfg.embeddingDim } : {}) },
       { signal: withTimeout(this.#cfg.timeoutMs, options.signal) },
     );
     const parsed = embedResponse.safeParse(await res.json());

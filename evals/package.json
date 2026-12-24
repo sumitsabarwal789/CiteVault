@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "eval": "tsx run_eval.ts",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
