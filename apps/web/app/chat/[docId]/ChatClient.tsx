@@ -12,6 +12,7 @@ interface Turn {
   sources: ChatSource[];
   citations: number[];
   refused: boolean;
+  model: string | null;
   done: boolean;
   error: string | null;
 }
@@ -98,7 +99,7 @@ export function ChatClient({ docId }: { docId: string }) {
     const q = question.trim();
     if (!q || asking) return;
     const index = turns.length;
-    setTurns((prev) => [...prev, { question: q, answer: "", sources: [], citations: [], refused: false, done: false, error: null }]);
+    setTurns((prev) => [...prev, { question: q, answer: "", sources: [], citations: [], refused: false, model: null, done: false, error: null }]);
     setQuestion("");
     setAsking(true);
     const controller = new AbortController();
@@ -107,7 +108,7 @@ export function ChatClient({ docId }: { docId: string }) {
       for await (const evt of streamChat(docId, q, controller.signal)) {
         if (evt.event === "sources") update(index, { sources: evt.data.sources });
         else if (evt.event === "delta") update(index, (t) => ({ answer: t.answer + evt.data.text }));
-        else if (evt.event === "done") update(index, { citations: evt.data.citations, refused: evt.data.refused, done: true });
+        else if (evt.event === "done") update(index, { citations: evt.data.citations, refused: evt.data.refused, model: evt.data.model, done: true });
         else if (evt.event === "error") update(index, { error: evt.data.message, done: true });
       }
     } catch (err) {
@@ -175,6 +176,7 @@ export function ChatClient({ docId }: { docId: string }) {
                     })}
                   </ol>
                 )}
+                {t.model && <p className="text-xs text-zinc-500">Answered by {t.model}</p>}
               </article>
             ))}
           </div>

@@ -79,7 +79,10 @@ const envSchema = z
     CHAT_MAX_TOKENS: z.coerce.number().int().min(64).max(8_192).default(1_024),
 
     // ---- LLM provider ----
-    LLM_PROVIDER: z.enum(["cloud", "ollama"]).default("cloud"),
+    /** auto: cloud answers with Ollama as the fallback, and Ollama for all embeddings. */
+    LLM_PROVIDER: z.enum(["cloud", "ollama", "auto"]).default("cloud"),
+    /** auto only: how long the cloud model has to start answering before Ollama takes over. */
+    AUTO_CLOUD_START_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
     LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
 
     CLOUD_LLM_BASE_URL: z.url().default("https://api.openai.com/v1"),
@@ -88,12 +91,15 @@ const envSchema = z
     CLOUD_LLM_EMBED_MODEL: z.string().min(1).default("text-embedding-3-small"),
     /** Send `dimensions` with embedding requests. Disable for providers that reject it. */
     CLOUD_LLM_EMBED_SEND_DIMENSIONS: bool(true),
+    /** For models that think before answering, e.g. "low". Leave empty for models that don't. */
+    CLOUD_LLM_REASONING_EFFORT: optionalString,
 
     OLLAMA_BASE_URL: z.url().default("http://localhost:11434"),
     OLLAMA_CHAT_MODEL: z.string().min(1).default("llama3.1"),
     /** Must support output of EMBEDDING_DIM dimensions (qwen3-embedding:4b is 2560-native, truncatable). */
     OLLAMA_EMBED_MODEL: z.string().min(1).default("qwen3-embedding:4b"),
     OLLAMA_EMBED_SEND_DIMENSIONS: bool(true),
+    OLLAMA_CONTEXT_TOKENS: z.coerce.number().int().min(2_048).default(8_192),
   })
   .superRefine((env, ctx) => {
     const prod = env.NODE_ENV === "production";

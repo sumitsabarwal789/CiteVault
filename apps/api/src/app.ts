@@ -40,7 +40,7 @@ export async function buildApp(env: Env, deps: AppDeps = {}): Promise<FastifyIns
   const redis = deps.redis ?? createRedis(env.REDIS_URL);
   const storage = deps.storage ?? createStorage(env);
   const queue = deps.queue ?? createIngestQueue(env.REDIS_URL);
-  const llm = llmAccessor(env, deps.llm);
+  const llm = llmAccessor(env, deps.llm, (err) => app.log.warn({ err }, "cloud model unavailable; answering with Ollama"));
 
   app.addHook("onClose", async () => {
     if (!deps.queue) await queue.close();

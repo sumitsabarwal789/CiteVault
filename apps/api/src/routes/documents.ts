@@ -180,7 +180,7 @@ export function documentRoutes(deps: DocumentRouteDeps) {
         await logUsage(db, scope, {
           docId,
           operation: "search",
-          provider: llm.name,
+          provider: res.provider ?? llm.name,
           model: res.model,
           promptTokens: spent,
           latencyMs: performance.now() - started,
@@ -198,7 +198,7 @@ export function documentRoutes(deps: DocumentRouteDeps) {
      * Streams an answer as server-sent events:
      *   event: sources  {sources: [...]}
      *   event: delta    {text}
-     *   event: done     {citations, refused, usage}
+     *   event: done     {citations, refused, usage, model}
      *   event: error    {error, message}
      */
     app.post(
@@ -271,7 +271,7 @@ export function documentRoutes(deps: DocumentRouteDeps) {
             if (abort.signal.aborted) break;
             if (evt.type === "sources") send("sources", { sources: evt.sources });
             else if (evt.type === "delta") send("delta", { text: evt.text });
-            else send("done", { citations: evt.citations, refused: evt.refused, usage: evt.usage });
+            else send("done", { citations: evt.citations, refused: evt.refused, usage: evt.usage, model: evt.model });
           }
         } catch (err) {
           if (!abort.signal.aborted) {

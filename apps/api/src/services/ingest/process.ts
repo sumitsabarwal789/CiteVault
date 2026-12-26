@@ -72,7 +72,7 @@ export async function processIngestJob(deps: IngestDeps, data: IngestJobData): P
         await logUsage(deps.db, scope, {
           docId: doc.id,
           operation: "embed",
-          provider: llm.name,
+          provider: res.provider ?? llm.name,
           model: res.model,
           promptTokens,
           latencyMs: performance.now() - started,

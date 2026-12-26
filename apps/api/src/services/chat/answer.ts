@@ -21,7 +21,7 @@ export interface ChatSource {
 export type AnswerEvent =
   | { type: "sources"; sources: ChatSource[] }
   | { type: "delta"; text: string }
-  | { type: "done"; citations: number[]; refused: boolean; usage: TokenUsage | null };
+  | { type: "done"; citations: number[]; refused: boolean; usage: TokenUsage | null; model: string | null };
 
 export interface AnswerParams {
   docId: string;
@@ -117,7 +117,7 @@ async function* runAnswer(
   await logUsage(db, scope, {
     docId: params.docId,
     operation: "embed",
-    provider: llm.name,
+    provider: embedded.provider ?? llm.name,
     model: embedded.model,
     promptTokens: spent.embedding,
     latencyMs: performance.now() - embedStart,
@@ -145,7 +145,7 @@ async function* runAnswer(
   // Nothing retrieved: answer without spending a model call.
   if (sources.length === 0) {
     yield { type: "delta", text: REFUSAL_TEXT };
-    yield { type: "done", citations: [], refused: true, usage: null };
+    yield { type: "done", citations: [], refused: true, usage: null, model: null };
     return;
   }
 
@@ -159,6 +159,7 @@ async function* runAnswer(
   let answer = "";
   let usage: TokenUsage | null = null;
   let success = false;
+  let answeredBy: { provider: string; model: string } = { provider: llm.name, model: llm.chatModel };
   try {
     for await (const chunk of llm.streamChat({
       messages,
@@ -169,6 +170,8 @@ async function* runAnswer(
       if (chunk.type === "delta") {
         answer += chunk.text;
         yield { type: "delta", text: chunk.text };
+      } else if (chunk.type === "model") {
+        answeredBy = { provider: chunk.provider, model: chunk.model };
       } else {
         usage = chunk.usage;
       }
@@ -186,8 +189,7 @@ async function* runAnswer(
     await logUsage(db, scope, {
       docId: params.docId,
       operation: "chat",
-      provider: llm.name,
-      model: llm.chatModel,
+      ...answeredBy,
       promptTokens: billed.promptTokens,
       completionTokens: billed.completionTokens,
       latencyMs: performance.now() - chatStart,
@@ -197,5 +199,5 @@ async function* runAnswer(
   }
 
   const refused = isRefusal(answer);
-  yield { type: "done", citations: refused ? [] : extractCitations(answer, sources.length), refused, usage };
+  yield { type: "done", citations: refused ? [] : extractCitations(answer, sources.length), refused, usage, model: answeredBy.model };
 }

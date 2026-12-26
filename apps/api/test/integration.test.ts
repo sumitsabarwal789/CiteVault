@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Worker } from "bullmq";
+import { Queue, Worker } from "bullmq";
 import type { Env } from "../src/config/env.js";
 import { runMigrations } from "../src/db/migrate.js";
 import { createPool, type Db } from "../src/db/pool.js";
 import { createTenantScope } from "../src/lib/tenant.js";
 import { createDocument, getDocument, setDocumentStorageKey } from "../src/repositories/documents.js";
 import { processIngestJob, type IngestJobData } from "../src/services/ingest/process.js";
-import { createIngestQueue, INGEST_QUEUE } from "../src/services/ingest/queue.js";
+import { createIngestQueue } from "../src/services/ingest/queue.js";
 import { documentSourceKey } from "../src/services/storage/keys.js";
 import { S3Storage } from "../src/services/storage/s3.js";
 import { createUser, FakeLlm, tempStorage, testEnv } from "./helpers.js";
@@ -71,12 +71,13 @@ describe("BullMQ ingest queue", () => {
     await storage.put(key, Buffer.from("Queued document text."), "text/plain");
     await setDocumentStorageKey(db, scope, doc.id, key);
 
+    // Its own queue: a worker on the real one would take jobs for documents people have uploaded.
+    const queueName = `test-ingest-${randomUUID()}`;
     const llm = new FakeLlm(env.EMBEDDING_DIM);
     const done = new Promise<void>((resolve, reject) => {
       const worker = new Worker<IngestJobData>(
-        INGEST_QUEUE,
+        queueName,
         async (job) => {
-          if (job.data.docId !== doc.id) return { status: "skipped" }; // ignore stray jobs from other runs
           return processIngestJob(
             {
               db,
@@ -98,10 +99,13 @@ describe("BullMQ ingest queue", () => {
       });
     });
 
-    const queue = createIngestQueue(env.REDIS_URL);
+    const queue = createIngestQueue(env.REDIS_URL, queueName);
     await queue.enqueue({ userId, docId: doc.id });
     await done;
     await queue.close();
+    const leftovers = new Queue(queueName, { connection: { url: env.REDIS_URL, maxRetriesPerRequest: null } });
+    await leftovers.obliterate({ force: true });
+    await leftovers.close();
 
     expect((await getDocument(db, scope, doc.id))?.status).toBe("ready");
     await db.query("DELETE FROM users WHERE id = $1", [userId]);

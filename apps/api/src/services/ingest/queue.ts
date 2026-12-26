@@ -9,8 +9,8 @@ export interface IngestQueue {
   close(): Promise<void>;
 }
 
-export function createIngestQueue(redisUrl: string): IngestQueue {
-  const queue = new Queue<IngestJobData>(INGEST_QUEUE, {
+export function createIngestQueue(redisUrl: string, name: string = INGEST_QUEUE): IngestQueue {
+  const queue = new Queue<IngestJobData>(name, {
     connection: { url: redisUrl, maxRetriesPerRequest: null },
     defaultJobOptions: {
       attempts: 3,

@@ -24,7 +24,7 @@ async function main() {
     // Stay up without taking jobs, so a container doesn't crash-loop and
     // uploads wait in the queue until a provider is configured and the
     // worker restarted.
-    const msg = `LLM provider "${env.LLM_PROVIDER}" is not configured (set CLOUD_LLM_API_KEY or LLM_PROVIDER=ollama); not processing documents`;
+    const msg = `LLM provider "${env.LLM_PROVIDER}" is not configured (set CLOUD_LLM_API_KEY or LLM_PROVIDER=ollama or auto); not processing documents`;
     log.error(msg);
     const timer = setInterval(() => log.error(msg), 5 * 60_000);
     const stop = () => {

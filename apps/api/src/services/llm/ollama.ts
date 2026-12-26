@@ -10,6 +10,8 @@ export interface OllamaConfig {
   embeddingDim: number;
   /** Send `dimensions` so models with a larger native width (e.g. qwen3-embedding) truncate to EMBEDDING_DIM. */
   sendDimensions: boolean;
+  /** Prompt plus answer. Ollama silently drops the start of a prompt that doesn't fit, and its default can be too small. */
+  contextTokens?: number;
   timeoutMs: number;
 }
 
@@ -68,6 +70,7 @@ export class OllamaProvider implements LlmProvider {
         messages: params.messages,
         stream: true,
         options: {
+          ...(this.#cfg.contextTokens ? { num_ctx: this.#cfg.contextTokens } : {}),
           ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
           ...(params.maxTokens !== undefined ? { num_predict: params.maxTokens } : {}),
         },

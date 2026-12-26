@@ -11,6 +11,8 @@ export interface CloudConfig {
   embeddingDim: number;
   /** Send `dimensions` in embedding requests (OpenAI text-embedding-3 supports it; some providers reject it). */
   sendDimensions: boolean;
+  /** Sent as `reasoning_effort` when set. Thinking counts towards max_tokens, so high effort can cut answers short. */
+  reasoningEffort?: string | undefined;
   timeoutMs: number;
 }
 
@@ -90,6 +92,7 @@ export class CloudProvider implements LlmProvider {
         messages: params.messages,
         temperature: params.temperature,
         max_tokens: params.maxTokens,
+        ...(this.#cfg.reasoningEffort ? { reasoning_effort: this.#cfg.reasoningEffort } : {}),
         stream: true,
         stream_options: { include_usage: true },
       },

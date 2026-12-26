@@ -20,8 +20,12 @@ export interface TokenUsage {
   completionTokens: number;
 }
 
-/** One streamed event: text deltas, then a final `done` with usage if the provider reports it. */
+/**
+ * One streamed event: text deltas, then a final `done` with usage if the provider reports it.
+ * A provider that chooses between models sends `model` before the first delta.
+ */
 export type ChatChunk =
+  | { type: "model"; provider: string; model: string }
   | { type: "delta"; text: string }
   | { type: "done"; usage: TokenUsage | null; finishReason: string | null };
 
@@ -30,10 +34,12 @@ export interface EmbedResult {
   embeddings: number[][];
   model: string;
   usage: TokenUsage | null;
+  /** Set when it differs from the provider's own name. */
+  provider?: string;
 }
 
 export interface LlmProvider {
-  readonly name: "cloud" | "ollama";
+  readonly name: "cloud" | "ollama" | "auto";
   readonly chatModel: string;
   readonly embedModel: string;
   embed(texts: string[], options?: { signal?: AbortSignal }): Promise<EmbedResult>;

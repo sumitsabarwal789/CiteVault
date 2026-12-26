@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AutoProvider } from "../src/services/llm/auto.js";
 import { CloudProvider } from "../src/services/llm/cloud.js";
 import { OllamaProvider } from "../src/services/llm/ollama.js";
-import type { ChatChunk } from "../src/services/llm/provider.js";
+import type { ChatChunk, LlmProvider } from "../src/services/llm/provider.js";
 import { LlmError } from "../src/lib/errors.js";
 
 const DIM = 4;
@@ -130,6 +131,105 @@ describe("OllamaProvider", () => {
   it("rejects mismatched embedding dimensions", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ model: "e", embeddings: [[1, 2, 3]] })));
     await expect(ollama().embed(["a"])).rejects.toThrow(/schema expects 4/);
+  });
+});
+
+describe("AutoProvider", () => {
+  const done: ChatChunk = { type: "done", finishReason: "stop", usage: null };
+  const fake = (name: "cloud" | "ollama", chat: LlmProvider["streamChat"]) => ({
+    name,
+    chatModel: `${name}-chat`,
+    embedModel: `${name}-embed`,
+    embed: vi.fn(async (texts: string[]) => ({ embeddings: texts.map(() => [1, 0, 0, 0]), model: `${name}-embed`, usage: null })),
+    streamChat: vi.fn(chat),
+  });
+  const says = (text: string) =>
+    async function* (): AsyncGenerator<ChatChunk> {
+      yield { type: "delta", text };
+      yield done;
+    };
+  const fails = (err: Error) =>
+    // eslint-disable-next-line require-yield
+    async function* (): AsyncGenerator<ChatChunk> {
+      throw err;
+    };
+  const auto = (cloudChat: LlmProvider["streamChat"] | null, opts: { firstTokenTimeoutMs?: number; retryAfterMs?: number } = {}) => {
+    const cloudFake = cloudChat && fake("cloud", cloudChat);
+    const ollamaFake = fake("ollama", says("local"));
+    const onFallback = vi.fn();
+    const provider = new AutoProvider({ cloud: cloudFake, ollama: ollamaFake, firstTokenTimeoutMs: 1_000, retryAfterMs: 60_000, onFallback, ...opts });
+    return { provider, cloud: cloudFake, ollama: ollamaFake, onFallback };
+  };
+  const text = (chunks: ChatChunk[]) => chunks.map((c) => (c.type === "delta" ? c.text : "")).join("");
+  const local: ChatChunk[] = [{ type: "model", provider: "ollama", model: "ollama-chat" }, { type: "delta", text: "local" }, done];
+
+  it("answers with the cloud model and says so", async () => {
+    const { provider, ollama: o } = auto(says("remote"));
+    expect(await collect(provider.streamChat({ messages: [] }))).toEqual([
+      { type: "model", provider: "cloud", model: "cloud-chat" },
+      { type: "delta", text: "remote" },
+      done,
+    ]);
+    expect(o.streamChat).not.toHaveBeenCalled();
+  });
+
+  it("falls back when offline, over the limit, or given an empty answer", async () => {
+    const empty = async function* (): AsyncGenerator<ChatChunk> {
+      yield done;
+    };
+    for (const chat of [fails(new LlmError("fetch failed", "cloud")), fails(new LlmError("quota", "cloud", 429)), empty]) {
+      const { provider, onFallback } = auto(chat);
+      expect(await collect(provider.streamChat({ messages: [] }))).toEqual(local);
+      expect(onFallback).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("falls back when the cloud takes too long to start", async () => {
+    const { provider } = auto(
+      // eslint-disable-next-line require-yield
+      async function* (p) {
+        await new Promise((_, reject) => p.signal?.addEventListener("abort", () => reject(p.signal?.reason)));
+      },
+      { firstTokenTimeoutMs: 20 },
+    );
+    expect(await collect(provider.streamChat({ messages: [] }))).toEqual(local);
+  });
+
+  it("doesn't switch models once an answer has started", async () => {
+    const { provider, ollama: o } = auto(async function* () {
+      yield { type: "delta", text: "half" };
+      throw new LlmError("connection lost", "cloud");
+    });
+    await expect(collect(provider.streamChat({ messages: [] }))).rejects.toThrow("connection lost");
+    expect(o.streamChat).not.toHaveBeenCalled();
+  });
+
+  it("doesn't start Ollama when the user has left", async () => {
+    const { provider, ollama: o } = auto(fails(new Error("aborted")));
+    await expect(collect(provider.streamChat({ messages: [], signal: AbortSignal.abort() }))).rejects.toThrow();
+    expect(o.streamChat).not.toHaveBeenCalled();
+  });
+
+  it("skips the cloud for a while after a failure, then tries it again", async () => {
+    const waiting = auto(fails(new Error("offline")));
+    await collect(waiting.provider.streamChat({ messages: [] }));
+    await collect(waiting.provider.streamChat({ messages: [] }));
+    expect(waiting.cloud?.streamChat).toHaveBeenCalledOnce();
+
+    const elapsed = auto(fails(new Error("offline")), { retryAfterMs: 0 });
+    await collect(elapsed.provider.streamChat({ messages: [] }));
+    await collect(elapsed.provider.streamChat({ messages: [] }));
+    expect(elapsed.cloud?.streamChat).toHaveBeenCalledTimes(2);
+  });
+
+  it("works without a cloud key", async () => {
+    expect(text(await collect(auto(null).provider.streamChat({ messages: [] })))).toBe("local");
+  });
+
+  it("always embeds with Ollama", async () => {
+    const { provider, cloud: c } = auto(says("remote"));
+    expect(await provider.embed(["a"])).toMatchObject({ provider: "ollama", model: "ollama-embed" });
+    expect(c?.embed).not.toHaveBeenCalled();
   });
 });
 

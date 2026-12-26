@@ -39,6 +39,9 @@ Pick a model provider in `.env`:
 
 - **Cloud** (default): set `CLOUD_LLM_API_KEY`. Any OpenAI-compatible API works via `CLOUD_LLM_BASE_URL`.
 - **Ollama**: `LLM_PROVIDER=ollama`, then `ollama pull qwen3-embedding:4b` and `ollama pull llama3.1`.
+- **Both**: `LLM_PROVIDER=auto`, with the two Ollama models above and a cloud key. The cloud model writes
+  the answers. If it's offline, over its limit or slow to start, Ollama answers instead, and the cloud is
+  tried again after a minute. Ollama does all the embedding, so it has to be running either way.
 
 Sign up with email and password at http://localhost:3000/signup. GitHub/Google sign-in is optional:
 create an OAuth app and put its ID and secret in `.env`.

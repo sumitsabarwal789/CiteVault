@@ -62,7 +62,7 @@ export function loginUrl(provider: string, returnTo: string): string {
 export type ChatEvent =
   | { event: "sources"; data: { sources: ChatSource[] } }
   | { event: "delta"; data: { text: string } }
-  | { event: "done"; data: { citations: number[]; refused: boolean } }
+  | { event: "done"; data: { citations: number[]; refused: boolean; model: string | null } }
   | { event: "error"; data: { message: string } };
 
 /** POSTs a question and yields server-sent events as they arrive. */
