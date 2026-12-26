@@ -89,6 +89,12 @@ PKCE, state is single-use and stored in Redis). Either way the API issues an HS2
 Cookie-authenticated writes must come from `WEB_ORIGIN` (CSRF check). Rate limits are per user or
 per IP and stored in Redis.
 
+**Token caps.** Each user has a daily embedding cap and a daily generation cap
+(`DAILY_EMBEDDING_TOKEN_CAP`, `DAILY_GENERATION_TOKEN_CAP`), reset at midnight UTC. Search, chat and
+ingestion reserve an estimate before calling a model and correct it to the real usage afterwards.
+Search and chat return 429 `DAILY_TOKEN_CAP` when the estimate doesn't fit. A document that doesn't fit is
+marked failed before any of it is embedded.
+
 **Storage.** An S3 adapter works with AWS S3, R2, SeaweedFS and others. Local dev and CI use
 SeaweedFS because MinIO no longer publishes community images. There's also a local-disk adapter for
 development, which is refused in production.

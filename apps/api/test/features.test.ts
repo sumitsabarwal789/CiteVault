@@ -60,7 +60,7 @@ beforeAll(async () => {
     storage,
     llm: () => llm,
     log: { info: () => undefined, warn: () => undefined, error: () => undefined },
-    config: { chunkChars: 400, chunkOverlap: 0, embedBatch: 2, embeddingDim: env.EMBEDDING_DIM },
+    config: { chunkChars: 400, chunkOverlap: 0, embedBatch: 2, embeddingDim: env.EMBEDDING_DIM, dailyEmbeddingTokens: 1_000_000 },
   };
   userA = await createUser(db);
   userB = await createUser(db);

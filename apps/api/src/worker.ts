@@ -46,6 +46,7 @@ async function main() {
       chunkOverlap: env.INGEST_CHUNK_OVERLAP,
       embedBatch: env.INGEST_EMBED_BATCH,
       embeddingDim: env.EMBEDDING_DIM,
+      dailyEmbeddingTokens: env.DAILY_EMBEDDING_TOKEN_CAP,
     },
   };
 

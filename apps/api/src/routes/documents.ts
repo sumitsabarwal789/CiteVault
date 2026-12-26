@@ -11,7 +11,9 @@ import {
   listDocuments,
   setDocumentStorageKey,
 } from "../repositories/documents.js";
-import { answerQuestion } from "../services/chat/answer.js";
+import { assertTokensLeft, estimateTokens, reserveTokens } from "../repositories/tokenBudgets.js";
+import { logUsage } from "../repositories/usage.js";
+import { answerQuestion, estimateChatTokens } from "../services/chat/answer.js";
 import { detectMime } from "../services/ingest/extract.js";
 import type { IngestQueue } from "../services/ingest/queue.js";
 import type { LlmAccessor } from "../services/llm/index.js";
@@ -53,6 +55,9 @@ export interface DocumentRouteDeps {
     chatMaxTokens: number;
     rateLimitChat: number;
     rateLimitUpload: number;
+    chunkChars: number;
+    dailyEmbeddingTokens: number;
+    dailyGenerationTokens: number;
   };
 }
 
@@ -96,6 +101,9 @@ export function documentRoutes(deps: DocumentRouteDeps) {
         const mime = detectMime(file.filename, bytes);
         if (!mime) throw new HttpError(415, "UNSUPPORTED_FILE", "Supported files: PDF, plain text (.txt), Markdown (.md)");
 
+        // The worker reserves the real amount; this just avoids accepting a file that can't be processed today.
+        await assertTokensLeft(db, scope, "embedding", config.dailyEmbeddingTokens);
+
         const rawTitle = (file.fields.title as { value?: unknown } | undefined)?.value;
         const title = titleField.safeParse(rawTitle ?? file.filename.replace(/\.[^.]+$/, "")).data ?? "Untitled document";
 
@@ -133,7 +141,9 @@ export function documentRoutes(deps: DocumentRouteDeps) {
       return reply.code(204).send();
     });
 
-    app.post("/documents/:docId/search", async (request) => {
+    // Each search embeds the query, so it gets the chat limit rather than the general one.
+    const searchLimit = { rateLimit: { max: config.rateLimitChat, timeWindow: "1 minute" } };
+    app.post("/documents/:docId/search", { config: searchLimit }, async (request) => {
       const scope = requireTenant(request);
       const { docId } = docParams.parse(request.params);
       const body = searchBody.parse(request.body);
@@ -142,8 +152,26 @@ export function documentRoutes(deps: DocumentRouteDeps) {
       if (!doc) throw notFound("Document not found");
       const llm = requireLlm(deps.llm);
 
-      const { embeddings } = await llm.embed([body.query]);
-      const queryEmbedding = embeddings[0];
+      const estimate = estimateTokens(body.query.length);
+      const reservation = await reserveTokens(db, scope, "embedding", estimate, config.dailyEmbeddingTokens);
+      const started = performance.now();
+      let spent = 0;
+      let queryEmbedding: number[] | undefined;
+      try {
+        const res = await llm.embed([body.query]);
+        spent = res.usage?.promptTokens || estimate;
+        queryEmbedding = res.embeddings[0];
+        await logUsage(db, scope, {
+          docId,
+          operation: "search",
+          provider: llm.name,
+          model: res.model,
+          promptTokens: spent,
+          latencyMs: performance.now() - started,
+        });
+      } finally {
+        await reservation.settle(spent).catch((err: unknown) => request.log.warn({ err }, "token reservation not settled"));
+      }
       if (!queryEmbedding) throw new HttpError(502, "LLM_ERROR", "Embedding provider returned no vector");
 
       const hits = await hybridSearch(db, scope, { docId, queryText: body.query, queryEmbedding, limit: body.limit }, config.embeddingDim);
@@ -169,6 +197,31 @@ export function documentRoutes(deps: DocumentRouteDeps) {
         if (!doc) throw notFound("Document not found");
         if (doc.status !== "ready") throw new HttpError(409, "DOCUMENT_NOT_READY", `Document is ${doc.status}`);
         const llm = requireLlm(deps.llm);
+
+        const generation = await reserveTokens(
+          db,
+          scope,
+          "generation",
+          estimateChatTokens({
+            docTitle: doc.title,
+            question: body.question,
+            history: body.history,
+            topK: config.chatTopK,
+            chunkChars: config.chunkChars,
+            maxTokens: config.chatMaxTokens,
+          }),
+          config.dailyGenerationTokens,
+        );
+        const embedding = await reserveTokens(
+          db,
+          scope,
+          "embedding",
+          estimateTokens(body.question.length),
+          config.dailyEmbeddingTokens,
+        ).catch(async (err: unknown) => {
+          await generation.settle(0).catch(() => undefined);
+          throw err;
+        });
 
         // Errors above are normal JSON responses; from here on the response is a stream.
         const abort = new AbortController();
@@ -196,6 +249,7 @@ export function documentRoutes(deps: DocumentRouteDeps) {
             topK: config.chatTopK,
             maxTokens: config.chatMaxTokens,
             embeddingDim: config.embeddingDim,
+            budget: { embedding, generation },
             signal: abort.signal,
           })) {
             if (abort.signal.aborted) break;

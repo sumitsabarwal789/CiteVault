@@ -3,6 +3,7 @@ import type { Db } from "../../db/pool.js";
 import { createTenantScope } from "../../lib/tenant.js";
 import { insertChunks } from "../../repositories/chunks.js";
 import { getDocumentForIngest, setDocumentStatus } from "../../repositories/documents.js";
+import { estimateTokens, reserveTokens, TokenCapError } from "../../repositories/tokenBudgets.js";
 import { logUsage } from "../../repositories/usage.js";
 import type { LlmProvider } from "../llm/provider.js";
 import type { ObjectStorage } from "../storage/types.js";
@@ -20,7 +21,7 @@ export interface IngestDeps {
   storage: ObjectStorage;
   llm: () => LlmProvider;
   log: Pick<Logger, "info" | "warn" | "error">;
-  config: { chunkChars: number; chunkOverlap: number; embedBatch: number; embeddingDim: number };
+  config: { chunkChars: number; chunkOverlap: number; embedBatch: number; embeddingDim: number; dailyEmbeddingTokens: number };
 }
 
 export type IngestOutcome = { status: "ready"; chunks: number; pages: number | null } | { status: "skipped"; reason: string };
@@ -49,20 +50,37 @@ export async function processIngestJob(deps: IngestDeps, data: IngestJobData): P
 
     const llm = deps.llm();
     const embeddings: number[][] = [];
-    for (let i = 0; i < chunks.length; i += deps.config.embedBatch) {
-      const batch = chunks.slice(i, i + deps.config.embedBatch);
-      const started = performance.now();
-      const res = await llm.embed(batch.map((c) => c.content));
-      embeddings.push(...res.embeddings);
-      await logUsage(deps.db, scope, {
-        docId: doc.id,
-        operation: "embed",
-        provider: llm.name,
-        model: res.model,
-        promptTokens: res.usage?.promptTokens ?? 0,
-        latencyMs: performance.now() - started,
-        metadata: { stage: "ingest", inputs: batch.length },
+    // Reserve the whole document up front, so a file that won't fit costs nothing.
+    const cap = deps.config.dailyEmbeddingTokens;
+    const estimate = chunks.reduce((sum, c) => sum + estimateTokens(c.content.length), 0);
+    if (estimate > cap) throw new IngestPermanentError("This document is too large for the daily processing limit");
+    const reservation = await reserveTokens(deps.db, scope, "embedding", estimate, cap).catch((err: unknown) => {
+      if (!(err instanceof TokenCapError)) throw err;
+      throw new IngestPermanentError("Daily processing limit reached. Delete this document and upload it again after midnight UTC", {
+        cause: err,
       });
+    });
+    let spent = 0;
+    try {
+      for (let i = 0; i < chunks.length; i += deps.config.embedBatch) {
+        const batch = chunks.slice(i, i + deps.config.embedBatch);
+        const started = performance.now();
+        const res = await llm.embed(batch.map((c) => c.content));
+        embeddings.push(...res.embeddings);
+        const promptTokens = res.usage?.promptTokens || estimateTokens(batch.reduce((n, c) => n + c.content.length, 0));
+        spent += promptTokens;
+        await logUsage(deps.db, scope, {
+          docId: doc.id,
+          operation: "embed",
+          provider: llm.name,
+          model: res.model,
+          promptTokens,
+          latencyMs: performance.now() - started,
+          metadata: { stage: "ingest", inputs: batch.length },
+        });
+      }
+    } finally {
+      await reservation.settle(spent).catch((err: unknown) => deps.log.warn({ err, docId: doc.id }, "token reservation not settled"));
     }
 
     const written = await insertChunks(

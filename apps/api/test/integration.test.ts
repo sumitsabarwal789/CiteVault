@@ -83,7 +83,7 @@ describe("BullMQ ingest queue", () => {
               storage,
               llm: () => llm,
               log: { info: () => undefined, warn: () => undefined, error: () => undefined },
-              config: { chunkChars: 500, chunkOverlap: 0, embedBatch: 8, embeddingDim: env.EMBEDDING_DIM },
+              config: { chunkChars: 500, chunkOverlap: 0, embedBatch: 8, embeddingDim: env.EMBEDDING_DIM, dailyEmbeddingTokens: 1_000_000 },
             },
             job.data,
           );

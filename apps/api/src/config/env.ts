@@ -44,6 +44,12 @@ const envSchema = z
     /** Register/login attempts per IP per minute (brute-force guard). */
     RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(10),
 
+    // ---- Daily token caps (per user, reset at midnight UTC) ----
+    /** Embedding tokens: ingesting documents, search queries and chat questions. */
+    DAILY_EMBEDDING_TOKEN_CAP: z.coerce.number().int().positive().default(1_000_000),
+    /** Chat prompt plus completion tokens. One question reserves about 5,000 at the default settings. */
+    DAILY_GENERATION_TOKEN_CAP: z.coerce.number().int().positive().default(200_000),
+
     // ---- Object storage ----
     STORAGE_DRIVER: z.enum(["s3", "local"]).default("s3"),
     /** Leave empty for AWS S3; set for S3-compatible servers (SeaweedFS, R2, ...). */
