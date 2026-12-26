@@ -25,56 +25,32 @@
   "design": {
     "colorMode": "light-and-dark",
     "colors": {
-      "--color-sidebar-ring": {
-        "value": "var(--sidebar-ring)",
+      "--color-primary-hover": {
+        "value": "var(--primary-hover)",
         "source": "app/globals.css"
       },
-      "--color-sidebar-border": {
-        "value": "var(--sidebar-border)",
+      "--color-tag-green": {
+        "value": "#dbeddb",
         "source": "app/globals.css"
       },
-      "--color-sidebar-accent-foreground": {
-        "value": "var(--sidebar-accent-foreground)",
+      "--color-tag-green-ink": {
+        "value": "#1c5b30",
         "source": "app/globals.css"
       },
-      "--color-sidebar-accent": {
-        "value": "var(--sidebar-accent)",
+      "--color-tag-yellow": {
+        "value": "#fdecc8",
         "source": "app/globals.css"
       },
-      "--color-sidebar-primary-foreground": {
-        "value": "var(--sidebar-primary-foreground)",
+      "--color-tag-yellow-ink": {
+        "value": "#70470c",
         "source": "app/globals.css"
       },
-      "--color-sidebar-primary": {
-        "value": "var(--sidebar-primary)",
+      "--color-tag-red": {
+        "value": "#ffe5e0",
         "source": "app/globals.css"
       },
-      "--color-sidebar-foreground": {
-        "value": "var(--sidebar-foreground)",
-        "source": "app/globals.css"
-      },
-      "--color-sidebar": {
-        "value": "var(--sidebar)",
-        "source": "app/globals.css"
-      },
-      "--color-chart-5": {
-        "value": "var(--chart-5)",
-        "source": "app/globals.css"
-      },
-      "--color-chart-4": {
-        "value": "var(--chart-4)",
-        "source": "app/globals.css"
-      },
-      "--color-chart-3": {
-        "value": "var(--chart-3)",
-        "source": "app/globals.css"
-      },
-      "--color-chart-2": {
-        "value": "var(--chart-2)",
-        "source": "app/globals.css"
-      },
-      "--color-chart-1": {
-        "value": "var(--chart-1)",
+      "--color-tag-red-ink": {
+        "value": "#96281b",
         "source": "app/globals.css"
       },
       "--color-ring": {
@@ -150,111 +126,67 @@
         "source": "app/globals.css"
       },
       "--background": {
-        "value": "oklch(1 0 0)",
+        "value": "#ffffff",
         "source": "app/globals.css"
       },
       "--foreground": {
-        "value": "oklch(0.141 0.005 285.823)",
+        "value": "#111111",
         "source": "app/globals.css"
       },
       "--card-foreground": {
-        "value": "oklch(0.141 0.005 285.823)",
+        "value": "#111111",
         "source": "app/globals.css"
       },
       "--popover-foreground": {
-        "value": "oklch(0.141 0.005 285.823)",
+        "value": "#111111",
         "source": "app/globals.css"
       },
       "--primary": {
-        "value": "oklch(0.21 0.006 285.885)",
+        "value": "#0075de",
+        "source": "app/globals.css"
+      },
+      "--primary-hover": {
+        "value": "#005bab",
         "source": "app/globals.css"
       },
       "--primary-foreground": {
-        "value": "oklch(0.985 0 0)",
+        "value": "#ffffff",
         "source": "app/globals.css"
       },
       "--secondary": {
-        "value": "oklch(0.967 0.001 286.375)",
+        "value": "#e6f3fe",
         "source": "app/globals.css"
       },
       "--secondary-foreground": {
-        "value": "oklch(0.21 0.006 285.885)",
+        "value": "#005bab",
         "source": "app/globals.css"
       },
       "--muted": {
-        "value": "oklch(0.967 0.001 286.375)",
+        "value": "#f6f5f4",
         "source": "app/globals.css"
       },
       "--muted-foreground": {
-        "value": "oklch(0.552 0.016 285.938)",
+        "value": "#65625e",
         "source": "app/globals.css"
       },
       "--accent": {
-        "value": "oklch(0.967 0.001 286.375)",
+        "value": "#f1f0ee",
         "source": "app/globals.css"
       },
       "--accent-foreground": {
-        "value": "oklch(0.21 0.006 285.885)",
+        "value": "#111111",
         "source": "app/globals.css"
       },
       "--destructive": {
-        "value": "oklch(0.577 0.245 27.325)",
+        "value": "#b42318",
         "source": "app/globals.css"
       },
       "--border": {
-        "value": "oklch(0.92 0.004 286.32)",
+        "value": "#e6e5e3",
         "source": "app/globals.css"
       },
       "--ring": {
-        "value": "oklch(0.705 0.015 286.067)",
-        "source": "app/globals.css"
-      },
-      "--chart-1": {
-        "value": "oklch(0.871 0.006 286.286)",
-        "source": "app/globals.css"
-      },
-      "--chart-2": {
-        "value": "oklch(0.552 0.016 285.938)",
-        "source": "app/globals.css"
-      },
-      "--chart-3": {
-        "value": "oklch(0.442 0.017 285.786)",
-        "source": "app/globals.css"
-      },
-      "--chart-4": {
-        "value": "oklch(0.37 0.013 285.805)",
-        "source": "app/globals.css"
-      },
-      "--chart-5": {
-        "value": "oklch(0.274 0.006 286.033)",
-        "source": "app/globals.css"
-      },
-      "--sidebar-foreground": {
-        "value": "oklch(0.141 0.005 285.823)",
-        "source": "app/globals.css"
-      },
-      "--sidebar-primary": {
-        "value": "oklch(0.21 0.006 285.885)",
-        "source": "app/globals.css"
-      },
-      "--sidebar-primary-foreground": {
-        "value": "oklch(0.985 0 0)",
-        "source": "app/globals.css"
-      },
-      "--sidebar-accent": {
-        "value": "oklch(0.967 0.001 286.375)",
-        "source": "app/globals.css"
-      },
-      "--sidebar-accent-foreground": {
-        "value": "oklch(0.21 0.006 285.885)",
-        "source": "app/globals.css"
-      },
-      "--sidebar-border": {
-        "value": "oklch(0.92 0.004 286.32)",
-        "source": "app/globals.css"
-      },
-      "--sidebar-ring": {
-        "value": "oklch(0.705 0.015 286.067)",
+        "value": "#0075de",
         "source": "app/globals.css"
       }
     },
@@ -275,8 +207,8 @@
         "value": "0",
         "source": "app/globals.css"
       },
-      "--font-heading": {
-        "value": "var(--font-sans)",
+      "--font-sans": {
+        "value": "\"Inter Variable\", Inter, system-ui, sans-serif",
         "source": "app/globals.css"
       }
     },
@@ -315,13 +247,23 @@
         "source": "app/globals.css"
       }
     },
-    "shadows": {},
+    "shadows": {
+      "--shadow-soft": {
+        "value": "0 1px 2px rgb(0 0 0 / 4%), 0 4px 18px rgb(0 0 0 / 5%)",
+        "source": "app/globals.css"
+      },
+      "--shadow-float": {
+        "value": "0 6px 15px rgb(0 0 0 / 3%), 0 18px 60px rgb(0 0 0 / 9%)",
+        "source": "app/globals.css"
+      }
+    },
     "motion": {},
     "density": "unknown"
   },
   "components": {
     "installed": [
       "button",
+      "input",
       "upload-empty"
     ],
     "preferredPrimitives": [],
@@ -330,7 +272,8 @@
   "constraints": {
     "must": [
       "Light theme only: the app has no dark mode",
-      "Tailwind zinc greys and the system font stack"
+      "Inter, heavy tight headings, blue primary, warm grey surfaces, 12px card corners",
+      "Use the color tokens in app/globals.css"
     ],
     "avoid": []
   },
@@ -369,5 +312,5 @@
       "source": "package.json"
     }
   ],
-  "generatedAt": "2026-12-26T22:19:44.567Z"
+  "generatedAt": "2026-12-26T22:31:34.040Z"
 }

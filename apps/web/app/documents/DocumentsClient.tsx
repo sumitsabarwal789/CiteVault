@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { UploadEmpty, type Upload } from "@/components/ui/upload-empty";
 import { api, ApiError, uploadDocument, type DocumentItem, type DocumentStatus } from "@/lib/api";
 import { formatSize } from "@/lib/format";
@@ -14,10 +16,10 @@ const STATUS_LABEL: Record<DocumentStatus, string> = {
 };
 
 const STATUS_CLASS: Record<DocumentStatus, string> = {
-  pending: "bg-zinc-100 text-zinc-700",
-  processing: "bg-amber-50 text-amber-800",
-  ready: "bg-emerald-50 text-emerald-800",
-  failed: "bg-red-50 text-red-700",
+  pending: "bg-accent text-muted-foreground",
+  processing: "bg-tag-yellow text-tag-yellow-ink",
+  ready: "bg-tag-green text-tag-green-ink",
+  failed: "bg-tag-red text-tag-red-ink",
 };
 
 // The API's default UPLOAD_MAX_BYTES. Checked here too, so a large file is refused before it's sent.
@@ -110,30 +112,31 @@ export function DocumentsClient() {
         />
       )}
 
-      {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-lg bg-tag-red px-3.5 py-2.5 text-sm text-tag-red-ink">{error}</p>}
 
-      {docs === null && !error && <p className="text-sm text-zinc-500">Loading…</p>}
+      {docs === null && !error && <p className="text-sm text-muted-foreground">Loading…</p>}
       {docs !== null && docs.length > 0 && (
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200">
+        <ul className="divide-y divide-border border-y border-border">
           {docs.map((d) => (
-            <li key={d.id} className="flex items-center gap-4 px-4 py-3 text-sm">
+            <li key={d.id} className="flex items-center gap-3 py-3.5 text-sm sm:gap-4 sm:px-2">
+              <FileText aria-hidden="true" className="size-5 shrink-0 text-primary max-sm:hidden" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{d.title}</p>
-                <p className="text-xs text-zinc-500">
+                <p className="truncate text-base font-semibold tracking-tight">{d.title}</p>
+                <p className="text-xs text-muted-foreground">
                   {formatSize(d.byteSize)}
-                  {d.pageCount ? ` · ${d.pageCount} pages` : ""}
+                  {d.pageCount ? ` · ${d.pageCount} ${d.pageCount === 1 ? "page" : "pages"}` : ""}
                   {d.status === "failed" && d.error ? ` · ${d.error}` : ""}
                 </p>
               </div>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_CLASS[d.status]}`}>{STATUS_LABEL[d.status]}</span>
+              <span className={`rounded-sm px-1.5 py-0.5 text-xs font-medium ${STATUS_CLASS[d.status]}`}>{STATUS_LABEL[d.status]}</span>
               {d.status === "ready" ? (
-                <Link href={`/chat/${d.id}`} className="rounded-md border border-zinc-300 px-3 py-1 hover:bg-zinc-50">
-                  Ask
-                </Link>
+                <Button asChild variant="secondary">
+                  <Link href={`/chat/${d.id}`}>Ask</Link>
+                </Button>
               ) : (
-                <span className="w-[52px]" />
+                <span className="w-[54px]" />
               )}
-              <button type="button" onClick={() => void onDelete(d)} className="text-zinc-500 hover:text-red-700">
+              <button type="button" onClick={() => void onDelete(d)} className="rounded-md px-1.5 py-1 text-muted-foreground hover:text-destructive">
                 Delete
               </button>
             </li>

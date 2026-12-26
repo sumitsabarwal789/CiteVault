@@ -78,7 +78,7 @@ export function UploadEmpty({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
       <header className="border-b border-border px-4 py-3">
         <p className="text-sm font-semibold">{panelTitle}</p>
         <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{meta}</p>
@@ -91,7 +91,7 @@ export function UploadEmpty({
           onDrop={onDrop}
           className={cn(
             "rounded-lg border border-dashed px-5 transition-colors duration-200 sm:px-8",
-            over ? "border-zinc-500 bg-muted" : "border-zinc-300",
+            over ? "border-primary bg-secondary" : "border-input",
             compact ? "py-7" : "py-14",
           )}
         >
@@ -126,7 +126,7 @@ export function UploadEmpty({
             )}
 
             <motion.div variants={item} className={cn("flex flex-wrap justify-center gap-2", compact ? "mt-4" : "mt-6")}>
-              <Button type="button" size="lg" className="px-3.5" onClick={() => inputRef.current?.click()}>
+              <Button type="button" size="lg" onClick={() => inputRef.current?.click()}>
                 <UploadIcon />
                 Choose files
               </Button>
@@ -169,7 +169,7 @@ function UploadRow({ upload }: { upload: Upload }) {
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatSize(upload.size)}</span>
       </div>
       {upload.error ? (
-        <p role="alert" className="mt-0.5 text-xs text-red-700">
+        <p role="alert" className="mt-0.5 text-xs text-destructive">
           {upload.error}
         </p>
       ) : (

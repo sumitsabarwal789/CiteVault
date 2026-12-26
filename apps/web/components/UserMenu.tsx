@@ -1,40 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { api, type UserProfile } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { useUser } from "@/lib/useUser";
 
 export function UserMenu() {
-  const [user, setUser] = useState<UserProfile | null | undefined>(undefined);
-
-  useEffect(() => {
-    api<UserProfile>("/auth/me").then(setUser, () => setUser(null));
-  }, []);
+  const user = useUser();
 
   async function signOut() {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined);
     window.location.href = "/login";
   }
 
-  if (user === undefined) return <span className="ml-auto" />;
-  if (!user) {
-    return (
-      <Link href="/login" className="ml-auto text-zinc-600 hover:text-zinc-900">
-        Sign in
-      </Link>
-    );
-  }
   return (
-    <div className="ml-auto flex min-w-0 items-center gap-3">
-      {user.isAdmin && (
-        <Link href="/admin" className="text-zinc-600 hover:text-zinc-900">
-          Admin
-        </Link>
+    <div className="ml-auto flex min-w-0 items-center gap-2 justify-self-end text-sm">
+      {user && (
+        <>
+          <span className="truncate px-1 text-muted-foreground max-sm:hidden">{user.displayName ?? user.email}</span>
+          <Button variant="ghost" className="px-2.5" onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        </>
       )}
-      <span className="truncate text-zinc-600">{user.displayName ?? user.email}</span>
-      <button type="button" onClick={signOut} className="shrink-0 text-zinc-600 hover:text-zinc-900">
-        Sign out
-      </button>
+      {user === null && (
+        <>
+          <Button asChild variant="ghost" className="px-2.5">
+            <Link href="/login">Sign in</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/signup">Get started</Link>
+          </Button>
+        </>
+      )}
     </div>
   );
 }

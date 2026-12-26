@@ -94,23 +94,23 @@ export function PdfViewer({ docId, target, onClose }: { docId: string; target: C
   return (
     <aside
       aria-label="Document viewer"
-      className="fixed inset-0 z-10 flex flex-col bg-white lg:sticky lg:inset-auto lg:top-6 lg:h-[calc(100vh-3rem)] lg:rounded-lg lg:border lg:border-zinc-200"
+      className="fixed inset-0 z-30 flex flex-col bg-white lg:sticky lg:inset-auto lg:top-20 lg:z-10 lg:h-[calc(100vh-6rem)] lg:rounded-xl lg:border lg:border-border lg:shadow-soft"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 text-sm">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 text-sm">
         <p className="font-medium" aria-live="polite">
           Page {target.page}
           {pdf ? ` of ${pdf.numPages}` : ""}
-          {missedId === target.id && <span className="font-normal text-zinc-500"> · couldn&apos;t locate the exact passage</span>}
+          {missedId === target.id && <span className="font-normal text-muted-foreground"> · couldn&apos;t locate the exact passage</span>}
         </p>
-        <button type="button" onClick={onClose} className="text-zinc-600 hover:text-zinc-900">
+        <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground">
           Close
         </button>
       </div>
-      <div ref={scrollerRef} tabIndex={0} role="region" aria-label="PDF pages" className="min-h-0 flex-1 overflow-y-scroll bg-zinc-100 p-4 lg:rounded-b-lg">
+      <div ref={scrollerRef} tabIndex={0} role="region" aria-label="PDF pages" className="min-h-0 flex-1 overflow-y-scroll bg-muted p-4 lg:rounded-b-xl">
         {error ? (
-          <p className="text-sm text-red-700">{error}</p>
+          <p className="text-sm text-destructive">{error}</p>
         ) : !pdf || width === 0 ? (
-          <p className="text-sm text-zinc-500">Loading…</p>
+          <p className="text-sm text-muted-foreground">Loading…</p>
         ) : (
           <div className="space-y-4">
             {Array.from({ length: pdf.numPages }, (_, i) => (
@@ -224,7 +224,7 @@ function PdfPage({ pdf, pageNumber, width, defaultAspect, target, onHighlight }:
   return (
     <div data-page={pageNumber} className="relative bg-white shadow-sm" style={{ height: Math.round(width * aspect) }}>
       <div ref={hostRef} className="absolute inset-0" />
-      {failed && <p className="p-4 text-sm text-red-700">Couldn&apos;t draw page {pageNumber}.</p>}
+      {failed && <p className="p-4 text-sm text-destructive">Couldn&apos;t draw page {pageNumber}.</p>}
     </div>
   );
 }

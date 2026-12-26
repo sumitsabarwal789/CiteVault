@@ -28,7 +28,7 @@ export function AnswersChart({ daily }: { daily: AdminOverview["daily"] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-4 text-xs text-zinc-600">
+      <div className="flex gap-4 text-xs text-muted-foreground">
         {SERIES.map((s) => (
           <span key={s.key} className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm" style={{ background: s.color }} />
@@ -38,21 +38,21 @@ export function AnswersChart({ daily }: { daily: AdminOverview["daily"] }) {
       </div>
 
       <div className="flex gap-2" aria-hidden="true">
-        <div className="flex flex-col justify-between text-right text-xs leading-none text-zinc-500 tabular-nums" style={{ height: PLOT_HEIGHT }}>
+        <div className="flex flex-col justify-between text-right text-xs leading-none text-muted-foreground tabular-nums" style={{ height: PLOT_HEIGHT }}>
           {[max, max / 2, 0].map((n) => (
             <span key={n}>{n}</span>
           ))}
         </div>
         <div className="min-w-0 flex-1">
           <div className="relative" style={{ height: PLOT_HEIGHT }} onPointerLeave={() => setActive(null)}>
-            <div className="absolute inset-x-0 top-0 border-t border-zinc-100" />
-            <div className="absolute inset-x-0 top-1/2 border-t border-zinc-100" />
-            <div className="absolute inset-x-0 bottom-0 border-t border-zinc-300" />
+            <div className="absolute inset-x-0 top-0 border-t border-border" />
+            <div className="absolute inset-x-0 top-1/2 border-t border-border" />
+            <div className="absolute inset-x-0 bottom-0 border-t border-input" />
             <div className="absolute inset-0 flex">
               {daily.map((d, i) => (
                 <div
                   key={d.day}
-                  className={`flex min-w-0 flex-1 flex-col-reverse items-center gap-0.5 px-px ${active === i ? "bg-zinc-100" : ""}`}
+                  className={`flex min-w-0 flex-1 flex-col-reverse items-center gap-0.5 px-px ${active === i ? "bg-muted" : ""}`}
                   onPointerEnter={() => setActive(i)}
                   onPointerDown={() => setActive(i)}
                 >
@@ -68,19 +68,19 @@ export function AnswersChart({ daily }: { daily: AdminOverview["daily"] }) {
             </div>
             {current && active !== null && (
               <div
-                className="pointer-events-none absolute top-0 z-10 rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs whitespace-nowrap shadow-sm"
+                className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-white px-3 py-2 text-xs whitespace-nowrap shadow-sm"
                 style={active < daily.length / 2 ? { left: `${((active + 1) / daily.length) * 100}%` } : { right: `${(1 - active / daily.length) * 100}%` }}
               >
                 <p className="font-medium">{dayLabel(current.day)}</p>
                 {SERIES.map((s) => (
-                  <p key={s.key} className="text-zinc-600">
+                  <p key={s.key} className="text-muted-foreground">
                     {s.label}: {current[s.key]}
                   </p>
                 ))}
               </div>
             )}
           </div>
-          <div className="mt-1.5 flex justify-between text-xs text-zinc-500">
+          <div className="mt-1.5 flex justify-between text-xs text-muted-foreground">
             <span>{dayLabel(daily[0]!.day)}</span>
             <span>{dayLabel(daily.at(-1)!.day)}</span>
           </div>
@@ -88,10 +88,10 @@ export function AnswersChart({ daily }: { daily: AdminOverview["daily"] }) {
       </div>
 
       <details className="text-sm">
-        <summary className="cursor-pointer text-xs text-zinc-600 hover:text-zinc-900">Show as a table</summary>
+        <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Show as a table</summary>
         <div className="mt-2 max-h-64 overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-zinc-500">
+            <thead className="text-xs text-muted-foreground">
               <tr>
                 <th className="py-1 font-normal">Day</th>
                 {SERIES.map((s) => (
@@ -103,7 +103,7 @@ export function AnswersChart({ daily }: { daily: AdminOverview["daily"] }) {
             </thead>
             <tbody className="tabular-nums">
               {daily.toReversed().map((d) => (
-                <tr key={d.day} className="border-t border-zinc-100">
+                <tr key={d.day} className="border-t border-border">
                   <td className="py-1">{dayLabel(d.day)}</td>
                   {SERIES.map((s) => (
                     <td key={s.key} className="py-1 text-right">

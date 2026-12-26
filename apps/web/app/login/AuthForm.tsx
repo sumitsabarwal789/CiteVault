@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
 import { loginSchema, registerSchema } from "@/lib/authSchemas";
 
@@ -52,7 +54,6 @@ export function AuthForm({ mode, returnTo }: Props) {
     }
   }
 
-  const input = "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none";
   const invalid = (name: keyof FieldErrors) => ({
     name,
     "aria-invalid": fieldErrors[name] ? true : undefined,
@@ -60,7 +61,7 @@ export function AuthForm({ mode, returnTo }: Props) {
   });
   const fieldError = (name: keyof FieldErrors) =>
     fieldErrors[name] && (
-      <span id={`${formId}-${name}-error`} className="block text-xs text-red-700">
+      <span id={`${formId}-${name}-error`} className="block text-xs text-destructive">
         {fieldErrors[name][0]}
       </span>
     );
@@ -70,23 +71,23 @@ export function AuthForm({ mode, returnTo }: Props) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       {register && (
-        <label className="block space-y-1 text-sm">
-          <span className="text-zinc-700">Name (optional)</span>
-          <input {...invalid("displayName")} value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" maxLength={100} className={input} />
+        <label className="block space-y-1.5 text-sm">
+          <span className="block font-medium">Name (optional)</span>
+          <Input {...invalid("displayName")} value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" maxLength={100} />
           {fieldError("displayName")}
         </label>
       )}
-      <label className="block space-y-1 text-sm">
-        <span className="text-zinc-700">Email</span>
-        <input {...invalid("email")} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className={input} />
+      <label className="block space-y-1.5 text-sm">
+        <span className="block font-medium">Email</span>
+        <Input {...invalid("email")} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         {fieldError("email")}
       </label>
-      <div className="space-y-1 text-sm">
-        <label htmlFor={passwordId} className="text-zinc-700">
+      <div className="space-y-1.5 text-sm">
+        <label htmlFor={passwordId} className="block font-medium">
           Password
         </label>
         <div className="relative">
-          <input
+          <Input
             {...invalid("password")}
             id={passwordId}
             type={showPassword ? "text" : "password"}
@@ -97,13 +98,13 @@ export function AuthForm({ mode, returnTo }: Props) {
             autoCapitalize="none"
             spellCheck={false}
             aria-describedby={fieldErrors.password ? `${formId}-password-error` : register ? `${passwordId}-hint` : undefined}
-            className={`${input} pr-10 [&::-ms-reveal]:hidden`}
+            className="pr-10 [&::-ms-reveal]:hidden"
           />
           <button
             type="button"
             onClick={() => setShowPassword((shown) => !shown)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-zinc-600 hover:text-zinc-900"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
           >
             <svg
               aria-hidden="true"
@@ -123,29 +124,25 @@ export function AuthForm({ mode, returnTo }: Props) {
         </div>
         {fieldError("password")}
         {register && !fieldErrors.password && (
-          <p id={`${passwordId}-hint`} className="text-xs text-zinc-500">
+          <p id={`${passwordId}-hint`} className="text-xs text-muted-foreground">
             At least 8 characters.
           </p>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-tag-red px-3.5 py-2.5 text-sm text-tag-red-ink">
           {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-      >
+      <Button type="submit" size="lg" disabled={submitting} className="w-full">
         {submitting ? (register ? "Creating account…" : "Signing in…") : register ? "Create account" : "Sign in"}
-      </button>
+      </Button>
 
-      <p className="text-center text-sm text-zinc-600">
+      <p className="text-center text-sm text-muted-foreground">
         {register ? "Already have an account? " : "New here? "}
-        <Link href={`${other}${otherQuery}`} className="font-medium text-zinc-900 hover:underline">
+        <Link href={`${other}${otherQuery}`} className="font-medium text-secondary-foreground hover:underline">
           {register ? "Sign in" : "Create an account"}
         </Link>
       </p>

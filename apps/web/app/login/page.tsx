@@ -1,4 +1,5 @@
 import { AuthForm } from "./AuthForm";
+import { Page } from "@/components/Page";
 import { safeReturnTo } from "@/lib/returnTo";
 import { LoginButtons } from "./LoginButtons";
 
@@ -12,18 +13,18 @@ const ERRORS: Record<string, string> = {
   invalid_request: "Sign-in failed. Please try again.",
 };
 
-
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; returnTo?: string }> }) {
   const { error, returnTo } = await searchParams;
   const message = error ? (ERRORS[error] ?? ERRORS.oauth_failed) : null;
   const target = safeReturnTo(returnTo);
 
   return (
-    <section className="mx-auto max-w-sm space-y-6">
-      <h1 className="text-2xl font-semibold">Sign in</h1>
-      {message && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p>}
+    <Page narrow title="Sign in" description="Welcome back.">
+      <div className="space-y-6">
+      {message && <p className="rounded-lg bg-tag-red px-3.5 py-2.5 text-sm text-tag-red-ink">{message}</p>}
       <AuthForm mode="login" returnTo={target} />
       <LoginButtons returnTo={target} />
-    </section>
+      </div>
+    </Page>
   );
 }

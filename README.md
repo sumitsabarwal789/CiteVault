@@ -64,7 +64,7 @@ bearer token for API calls.
 
 ### Adding UI components
 
-The web app uses [shadcn/ui](https://ui.shadcn.com) (Radix, zinc). Run these from `apps/web`:
+The web app uses [shadcn/ui](https://ui.shadcn.com) (Radix). Colors are set in `app/globals.css`. Run these from `apps/web`:
 
 ```bash
 npx shadcn@latest add dialog                  # from shadcn, into components/ui
