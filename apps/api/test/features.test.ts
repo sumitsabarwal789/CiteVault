@@ -105,6 +105,23 @@ describe("upload", () => {
   });
 });
 
+describe("original file", () => {
+  it("returns the uploaded bytes to the owner only", async () => {
+    const pdf = makePdf(["Page one"]);
+    const docId = (await upload(tokenA, "one.pdf", pdf)).json().id as string;
+    const url = `/v1/documents/${docId}/file`;
+    const res = await app.inject({ method: "GET", url, headers: auth(tokenA) });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("application/pdf");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["cache-control"]).toContain("no-store");
+    expect(res.rawPayload.equals(pdf)).toBe(true);
+
+    expect((await app.inject({ method: "GET", url, headers: auth(tokenB) })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
+  });
+});
+
 describe("ingestion", () => {
   it("chunks, embeds and marks the document ready", async () => {
     const docId = await uploadAndIngest(tokenA, userA, "handbook.md", HANDBOOK);

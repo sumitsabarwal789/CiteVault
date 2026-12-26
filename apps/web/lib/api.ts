@@ -36,14 +36,23 @@ export class ApiError extends Error {
   }
 }
 
+async function toApiError(res: Response): Promise<ApiError> {
+  const body = (await res.json().catch(() => null)) as { message?: string } | null;
+  return new ApiError(res.status, body?.message ?? `Request failed (${res.status})`);
+}
+
 /** Fetch against the API with the session cookie. Throws ApiError on non-2xx. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, { ...init, credentials: "include" });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new ApiError(res.status, body?.message ?? `Request failed (${res.status})`);
-  }
+  if (!res.ok) throw await toApiError(res);
   return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/** The original upload, for the PDF viewer. */
+export async function fetchDocumentFile(docId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const res = await fetch(`${API_URL}/v1/documents/${docId}/file`, { credentials: "include", signal });
+  if (!res.ok) throw await toApiError(res);
+  return res.arrayBuffer();
 }
 
 export function loginUrl(provider: string, returnTo: string): string {
@@ -65,10 +74,7 @@ export async function* streamChat(docId: string, question: string, signal?: Abor
     body: JSON.stringify({ question }),
     signal,
   });
-  if (!res.ok || !res.body) {
-    const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new ApiError(res.status, body?.message ?? `Request failed (${res.status})`);
-  }
+  if (!res.ok || !res.body) throw await toApiError(res);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {

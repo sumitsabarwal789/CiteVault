@@ -15,7 +15,7 @@ export interface DocumentRow {
   updatedAt: Date;
 }
 
-/** Internal shape for the ingestion worker; never returned to clients. */
+/** Internal shape that includes the storage key; never returned to clients. */
 export interface DocumentForIngest extends DocumentRow {
   storageKey: string | null;
 }

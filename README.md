@@ -78,6 +78,11 @@ plus Postgres full text, combined with Reciprocal Rank Fusion) inside that one d
 the answer as server-sent events: `sources`, then `delta`s, then `done` with the citations. If
 nothing relevant is found, it refuses without calling the model.
 
+**Check a citation.** For PDFs, each citation in an answer is a page pill (p. 2). Clicking it opens the
+original file from `GET /v1/documents/:docId/file` beside the chat, scrolls to the page, and highlights
+the passage the model was given. The sentence closest to the answer gets a stronger highlight; that
+one is picked by word overlap, so treat it as a pointer.
+
 **Tenancy.** Every route needs a session unless it's marked public. Every data-access helper takes a
 `TenantScope` that only the auth plugin can create, and filters on `user_id`. Chunks reference
 `documents(id, user_id)` as a pair, so a chunk can't belong to another user's document.

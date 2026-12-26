@@ -25,6 +25,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -w @citevault/evals
+      - run: npm test -w @citevault/web
       - run: npm run eval -- --validate-only
       - name: Build web
         run: npm run build -w @citevault/web

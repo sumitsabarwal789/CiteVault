@@ -8,6 +8,7 @@ import {
   createDocument,
   deleteDocument,
   getDocument,
+  getDocumentForIngest,
   listDocuments,
   setDocumentStorageKey,
 } from "../repositories/documents.js";
@@ -83,6 +84,21 @@ export function documentRoutes(deps: DocumentRouteDeps) {
       // Same 404 for "missing" and "someone else's", so ids can't be probed.
       if (!doc) throw notFound("Document not found");
       return doc;
+    });
+
+    /** The original upload, shown by the web app's PDF viewer. */
+    app.get("/documents/:docId/file", async (request, reply) => {
+      const scope = requireTenant(request);
+      const { docId } = docParams.parse(request.params);
+      const doc = await getDocumentForIngest(db, scope, docId);
+      if (!doc?.storageKey) throw notFound("Document not found");
+      const bytes = await storage.get(doc.storageKey);
+      return reply
+        .type(doc.mimeType)
+        .header("content-disposition", "inline")
+        .header("x-content-type-options", "nosniff")
+        .header("cache-control", "private, no-store")
+        .send(bytes);
     });
 
     app.post(

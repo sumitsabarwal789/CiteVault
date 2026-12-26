@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, streamChat, type ChatSource, type DocumentItem } from "@/lib/api";
+import { claimBefore } from "@/lib/highlight";
+import { PdfViewer, type CitationTarget } from "./PdfViewer";
 
 interface Turn {
   question: string;
@@ -14,14 +16,33 @@ interface Turn {
   error: string | null;
 }
 
-/** Renders [n] markers as superscript links to the matching source. */
-function AnswerText({ text, turnIndex }: { text: string; turnIndex: number }) {
+type OpenCitation = (source: ChatSource, claim: string) => void;
+
+function PagePill({ source, claim, onOpen }: { source: ChatSource; claim: string; onOpen: OpenCitation }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(source, claim)}
+      aria-label={`Source ${source.n}: show page ${source.pageNumber} in the document`}
+      className="mx-0.5 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-blue-700 hover:bg-blue-100"
+    >
+      p. {source.pageNumber}
+    </button>
+  );
+}
+
+/** Renders [n] markers as page pills, or as links to the source list when the file has no pages. */
+function AnswerText({ text, turnIndex, sources, onOpen }: { text: string; turnIndex: number; sources: ChatSource[]; onOpen: OpenCitation }) {
   const parts = text.split(/(\[\d{1,2}\])/g);
   return (
     <p className="whitespace-pre-wrap leading-relaxed">
       {parts.map((part, i) => {
         const m = /^\[(\d{1,2})\]$/.exec(part);
-        if (!m) return <span key={i}>{part}</span>;
+        const source = m && sources.find((s) => s.n === Number(m[1]));
+        if (!m || !source) return <span key={i}>{part}</span>;
+        if (source.pageNumber) {
+          return <PagePill key={i} source={source} claim={claimBefore(text, parts.slice(0, i).join("").length)} onOpen={onOpen} />;
+        }
         return (
           <a key={i} href={`#t${turnIndex}-s${m[1]}`} className="align-super text-xs font-medium text-blue-700 hover:underline">
             [{m[1]}]
@@ -38,9 +59,15 @@ export function ChatClient({ docId }: { docId: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
+  const [target, setTarget] = useState<CitationTarget | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
+  const openCitation: OpenCitation = (source, claim) => {
+    const page = source.pageNumber;
+    if (page) setTarget((prev) => ({ id: (prev?.id ?? 0) + 1, page, passage: source.content, claim }));
+  };
+
+  const load = useCallback(() => {
     api<DocumentItem>(`/v1/documents/${docId}`).then(setDoc, (err: unknown) => {
       if (err instanceof ApiError && err.status === 401) {
         window.location.href = `/login?returnTo=/chat/${docId}`;
@@ -48,8 +75,20 @@ export function ChatClient({ docId }: { docId: string }) {
       }
       setLoadError(err instanceof ApiError && err.status === 404 ? "Document not found." : (err as Error).message);
     });
-    return () => abortRef.current?.abort();
   }, [docId]);
+
+  useEffect(() => {
+    load();
+    return () => abortRef.current?.abort();
+  }, [load]);
+
+  // Poll until the document is ready, as the Documents page does.
+  const busy = doc?.status === "pending" || doc?.status === "processing";
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(load, 3000);
+    return () => clearInterval(t);
+  }, [busy, load]);
 
   const update = (i: number, patch: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
     setTurns((prev) => prev.map((t, j) => (j === i ? { ...t, ...(typeof patch === "function" ? patch(t) : patch) } : t)));
@@ -90,8 +129,8 @@ export function ChatClient({ docId }: { docId: string }) {
   }
   if (!doc) return <p className="text-sm text-zinc-500">Loading…</p>;
 
-  return (
-    <section className="space-y-6">
+  const chat = (
+    <section className="min-w-0 space-y-6">
       <div className="space-y-1">
         <Link href="/documents" className="text-sm text-zinc-500 hover:text-zinc-900">
           ← Documents
@@ -101,7 +140,9 @@ export function ChatClient({ docId }: { docId: string }) {
 
       {doc.status !== "ready" ? (
         <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
-          This document is {doc.status === "failed" ? "not available" : "still being processed"}. Try again shortly.
+          {doc.status === "failed"
+            ? `This document couldn't be processed. ${doc.error ?? ""}`
+            : "This document is still being processed. You can ask questions as soon as it's ready."}
         </p>
       ) : (
         <>
@@ -110,7 +151,7 @@ export function ChatClient({ docId }: { docId: string }) {
               <article key={i} className="space-y-3">
                 <p className="font-medium">{t.question}</p>
                 {t.answer ? (
-                  <AnswerText text={t.answer} turnIndex={i} />
+                  <AnswerText text={t.answer} turnIndex={i} sources={t.sources} onOpen={openCitation} />
                 ) : (
                   !t.error && <p className="text-sm text-zinc-500">Thinking…</p>
                 )}
@@ -123,8 +164,11 @@ export function ChatClient({ docId }: { docId: string }) {
                       return (
                         <li key={n} id={`t${i}-s${n}`} className="text-xs text-zinc-600">
                           <span className="font-medium text-zinc-900">
-                            [{n}]{s.pageNumber ? ` Page ${s.pageNumber}` : ""}
+                            [{n}]
                           </span>{" "}
+                          {s.pageNumber && (
+                            <PagePill source={s} claim={claimBefore(t.answer, t.answer.indexOf(`[${n}]`))} onOpen={openCitation} />
+                          )}{" "}
                           {s.content.length > 280 ? `${s.content.slice(0, 280)}…` : s.content}
                         </li>
                       );
@@ -155,5 +199,14 @@ export function ChatClient({ docId }: { docId: string }) {
         </>
       )}
     </section>
+  );
+
+  if (!target) return chat;
+  // The page column is too narrow for two panes, so on large screens this breaks out of it.
+  return (
+    <div className="lg:relative lg:left-1/2 lg:grid lg:w-[min(80rem,calc(100vw-3rem))] lg:-translate-x-1/2 lg:grid-cols-2 lg:gap-6">
+      {chat}
+      <PdfViewer docId={docId} target={target} onClose={() => setTarget(null)} />
+    </div>
   );
 }
