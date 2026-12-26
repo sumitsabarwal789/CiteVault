@@ -176,7 +176,9 @@ export function ChatClient({ docId }: { docId: string }) {
                     })}
                   </ol>
                 )}
-                {t.model && <p className="text-xs text-zinc-500">Answered by {t.model}</p>}
+                {t.done && !t.error && (
+                  <p className="text-xs text-zinc-500">Answered by CiteVaultAI{t.model && ` (${t.model})`}</p>
+                )}
               </article>
             ))}
           </div>

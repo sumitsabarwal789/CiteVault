@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Db } from "../db/pool.js";
 import { HttpError, notFound } from "../lib/errors.js";
+import type { TenantScope } from "../lib/tenant.js";
 import { requireTenant } from "../plugins/auth.js";
 import {
   createDocument,
@@ -49,6 +50,7 @@ export interface DocumentRouteDeps {
   storage: ObjectStorage;
   queue: IngestQueue;
   llm: LlmAccessor;
+  isAdmin: (scope: TenantScope) => Promise<boolean>;
   config: {
     embeddingDim: number;
     uploadMaxBytes: number;
@@ -198,7 +200,7 @@ export function documentRoutes(deps: DocumentRouteDeps) {
      * Streams an answer as server-sent events:
      *   event: sources  {sources: [...]}
      *   event: delta    {text}
-     *   event: done     {citations, refused, usage, model}
+     *   event: done     {citations, refused, usage, model}, with model null unless the admin asked
      *   event: error    {error, message}
      */
     app.post(
@@ -213,6 +215,7 @@ export function documentRoutes(deps: DocumentRouteDeps) {
         if (!doc) throw notFound("Document not found");
         if (doc.status !== "ready") throw new HttpError(409, "DOCUMENT_NOT_READY", `Document is ${doc.status}`);
         const llm = requireLlm(deps.llm);
+        const showModel = await deps.isAdmin(scope);
 
         const generation = await reserveTokens(
           db,
@@ -271,7 +274,7 @@ export function documentRoutes(deps: DocumentRouteDeps) {
             if (abort.signal.aborted) break;
             if (evt.type === "sources") send("sources", { sources: evt.sources });
             else if (evt.type === "delta") send("delta", { text: evt.text });
-            else send("done", { citations: evt.citations, refused: evt.refused, usage: evt.usage, model: evt.model });
+            else send("done", { citations: evt.citations, refused: evt.refused, usage: evt.usage, model: showModel ? evt.model : null });
           }
         } catch (err) {
           if (!abort.signal.aborted) {

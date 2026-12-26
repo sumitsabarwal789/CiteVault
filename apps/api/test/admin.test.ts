@@ -5,9 +5,10 @@ import { buildApp } from "../src/app.js";
 import { runMigrations } from "../src/db/migrate.js";
 import { createPool, type Db } from "../src/db/pool.js";
 import { createTenantScope } from "../src/lib/tenant.js";
+import { insertChunks } from "../src/repositories/chunks.js";
 import { createDocument } from "../src/repositories/documents.js";
 import { logUsage } from "../src/repositories/usage.js";
-import { createUser, FakeQueue, signToken, tempStorage, testEnv } from "./helpers.js";
+import { bagOfWordsVector, createUser, FakeLlm, FakeQueue, parseSse, signToken, tempStorage, testEnv } from "./helpers.js";
 
 const adminEmail = `admin-${randomUUID()}@test.local`;
 // Port 9 refuses connections, so the Ollama check never depends on this machine.
@@ -94,5 +95,32 @@ describe("admin overview", () => {
   it("never returns password hashes or document storage keys", async () => {
     const { body } = await get("/v1/admin/overview", admin);
     expect(body).not.toMatch(/scrypt|passwordHash|storageKey/);
+  });
+});
+
+// Last, because it adds documents and answers that the overview tests would count.
+describe("answers", () => {
+  it("name the model only to the admin", async () => {
+    const chatApp = await buildApp(env, { db, storage: tempStorage(), queue: new FakeQueue(), llm: new FakeLlm(env.EMBEDDING_DIM) });
+    const ask = async (userId: string) => {
+      const scope = createTenantScope(userId);
+      const doc = await createDocument(db, scope, { title: "Handbook", mimeType: "text/plain", byteSize: 10 });
+      const content = "Employees get twenty vacation days.";
+      const embedding = bagOfWordsVector(content, env.EMBEDDING_DIM);
+      await insertChunks(db, scope, doc.id, [{ chunkIndex: 0, content, embedding }], env.EMBEDDING_DIM);
+      await db.query("UPDATE documents SET status = 'ready' WHERE id = $1", [doc.id]);
+      return chatApp.inject({
+        method: "POST",
+        url: `/v1/documents/${doc.id}/chat`,
+        headers: { authorization: `Bearer ${await signToken(env, userId)}` },
+        payload: { question: "How many vacation days do employees get?" },
+      });
+    };
+    const forAdmin = await ask(admin);
+    const forMember = await ask(member);
+    await chatApp.close();
+    expect(parseSse(forAdmin.body).at(-1)).toMatchObject({ event: "done", data: { refused: false, model: "fake-chat" } });
+    expect(parseSse(forMember.body).at(-1)).toMatchObject({ event: "done", data: { refused: false, model: null } });
+    expect(forMember.body).not.toContain("fake-chat");
   });
 });

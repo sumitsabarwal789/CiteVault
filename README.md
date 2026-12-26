@@ -62,6 +62,20 @@ npm run dev:web                          # http://localhost:3000
 Without OAuth set up, `npm run token:dev -w @citevault/api -- you@example.com` prints a one-hour
 bearer token for API calls.
 
+### Adding UI components
+
+The web app uses [shadcn/ui](https://ui.shadcn.com) (Radix, zinc). Run these from `apps/web`:
+
+```bash
+npx shadcn@latest add dialog                  # from shadcn, into components/ui
+npx @21st-dev/cli login                       # once, for 21st.dev
+npx @21st-dev/cli find "file upload" --type component
+npx @21st-dev/cli add <author>/<component>    # free accounts have a small daily limit
+```
+
+`.21st/` describes the app's design to 21st's search. After changing colors or adding components, run
+`npx @21st-dev/cli init --design-context --refresh`.
+
 ## Checks
 
 ```bash
@@ -83,7 +97,8 @@ straight away; other errors retry three times with backoff.
 **Ask.** `POST /v1/documents/:docId/chat` embeds the question, runs hybrid search (pgvector cosine
 plus Postgres full text, combined with Reciprocal Rank Fusion) inside that one document, and streams
 the answer as server-sent events: `sources`, then `delta`s, then `done` with the citations. If
-nothing relevant is found, it refuses without calling the model.
+nothing relevant is found, it refuses without calling the model. Answers are labelled CiteVaultAI; only
+the admin is also sent the name of the model that wrote them.
 
 **Check a citation.** For PDFs, each citation in an answer is a page pill (p. 2). Clicking it opens the
 original file from `GET /v1/documents/:docId/file` beside the chat, scrolls to the page, and highlights

@@ -106,6 +106,26 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** Uploads one file. Uses XMLHttpRequest because fetch can't report upload progress. */
+export function uploadDocument(file: File, onProgress: (fraction: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}/v1/documents`);
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onerror = () => reject(new Error("Upload failed. Check your connection and try again."));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      toApiError(new Response(xhr.responseText, { status: xhr.status || 500 })).then(reject, reject);
+    };
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}
+
 /** The original upload, for the PDF viewer. */
 export async function fetchDocumentFile(docId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   const res = await fetch(`${API_URL}/v1/documents/${docId}/file`, { credentials: "include", signal });
@@ -120,6 +140,7 @@ export function loginUrl(provider: string, returnTo: string): string {
 export type ChatEvent =
   | { event: "sources"; data: { sources: ChatSource[] } }
   | { event: "delta"; data: { text: string } }
+  /** `model` is only sent to the admin. */
   | { event: "done"; data: { citations: number[]; refused: boolean; model: string | null } }
   | { event: "error"; data: { message: string } };
 

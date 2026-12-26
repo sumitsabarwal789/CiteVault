@@ -11,7 +11,7 @@ import { createRedis } from "./db/redis.js";
 import { HttpError, LlmError } from "./lib/errors.js";
 import { buildLoggerOptions } from "./lib/logger.js";
 import authPlugin from "./plugins/auth.js";
-import { adminRoutes } from "./routes/admin.js";
+import { adminRoutes, isAdminUser } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { documentRoutes } from "./routes/documents.js";
 import { healthRoutes } from "./routes/health.js";
@@ -125,6 +125,7 @@ export async function buildApp(env: Env, deps: AppDeps = {}): Promise<FastifyIns
       storage,
       queue,
       llm,
+      isAdmin: (scope) => isAdminUser(env, db, scope),
       config: {
         embeddingDim: env.EMBEDDING_DIM,
         uploadMaxBytes: env.UPLOAD_MAX_BYTES,

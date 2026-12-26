@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, type DocumentItem, type DocumentStatus } from "@/lib/api";
+import { UploadEmpty, type Upload } from "@/components/ui/upload-empty";
+import { api, ApiError, uploadDocument, type DocumentItem, type DocumentStatus } from "@/lib/api";
 import { formatSize } from "@/lib/format";
 
 const STATUS_LABEL: Record<DocumentStatus, string> = {
@@ -19,11 +20,22 @@ const STATUS_CLASS: Record<DocumentStatus, string> = {
   failed: "bg-red-50 text-red-700",
 };
 
+// The API's default UPLOAD_MAX_BYTES. Checked here too, so a large file is refused before it's sent.
+const MAX_BYTES = 25 * 1024 * 1024;
+
+/** Dropped files skip the file picker's type filter, so check them before uploading. */
+function fileProblem(file: File): string | undefined {
+  if (!/\.(pdf|txt|md|markdown)$/i.test(file.name)) return "Only PDF, TXT and Markdown files work.";
+  if (file.size > MAX_BYTES) return "This file is over 25 MB.";
+  return undefined;
+}
+
 export function DocumentsClient() {
   const [docs, setDocs] = useState<DocumentItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const nextId = useRef(0);
+  const queue = useRef(Promise.resolve());
 
   const load = useCallback(async () => {
     try {
@@ -50,22 +62,24 @@ export function DocumentsClient() {
     return () => clearInterval(t);
   }, [busy, load]);
 
-  async function onUpload(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const file = fileRef.current?.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      await api("/v1/documents", { method: "POST", body: form });
-      if (fileRef.current) fileRef.current.value = "";
-      await load();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setUploading(false);
+  const patchUpload = (id: number, patch: Partial<Upload>) =>
+    setUploads((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+
+  /** Adds files to the queue. They upload one at a time; failures stay listed with the reason. */
+  function onFiles(files: File[]) {
+    const added = files.map((file) => ({ file, id: (nextId.current += 1), error: fileProblem(file) }));
+    setUploads((prev) => [...prev, ...added.map(({ file, id, error }) => ({ id, name: file.name, size: file.size, progress: 0, error }))]);
+    for (const { file, id, error } of added) {
+      if (error) continue;
+      queue.current = queue.current.then(async () => {
+        try {
+          await uploadDocument(file, (progress) => patchUpload(id, { progress }));
+          await load();
+          setUploads((prev) => prev.filter((u) => u.id !== id));
+        } catch (err) {
+          patchUpload(id, { error: (err as Error).message });
+        }
+      });
     }
   }
 
@@ -81,34 +95,25 @@ export function DocumentsClient() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={onUpload} className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 p-4">
-        <input
-          ref={fileRef}
-          type="file"
-          name="file"
+      {docs !== null && (
+        <UploadEmpty
+          panelTitle="Upload"
+          meta={docs.length === 0 ? "No documents yet" : `${docs.length} document${docs.length === 1 ? "" : "s"}`}
+          title={docs.length === 0 ? "Nothing uploaded yet" : "Drop files here"}
+          description="Drop files here, or choose them from your computer. You can ask questions as soon as a document is ready."
           accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
-          required
-          className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm"
+          limits="PDF, TXT or Markdown, up to 25 MB each"
+          uploads={uploads}
+          onFiles={onFiles}
+          onClearFailed={() => setUploads((prev) => prev.filter((u) => !u.error))}
+          compact={docs.length > 0}
         />
-        <button
-          type="submit"
-          disabled={uploading}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white hover:bg-zinc-700 disabled:opacity-50"
-        >
-          {uploading ? "Uploading…" : "Upload"}
-        </button>
-        <span className="text-xs text-zinc-500">PDF, TXT or Markdown, up to 25 MB.</span>
-      </form>
+      )}
 
       {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      {docs === null ? (
-        <p className="text-sm text-zinc-500">Loading…</p>
-      ) : docs.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500">
-          No documents yet. Upload one to start asking questions.
-        </div>
-      ) : (
+      {docs === null && !error && <p className="text-sm text-zinc-500">Loading…</p>}
+      {docs !== null && docs.length > 0 && (
         <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200">
           {docs.map((d) => (
             <li key={d.id} className="flex items-center gap-4 px-4 py-3 text-sm">

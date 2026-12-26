@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Env } from "../config/env.js";
 import type { Db } from "../db/pool.js";
 import { HttpError } from "../lib/errors.js";
+import type { TenantScope } from "../lib/tenant.js";
 import { requireTenant } from "../plugins/auth.js";
 import { getAdminDaily, getAdminModelUsage, getAdminTotals, listAdminUsers, listProblemDocuments } from "../repositories/admin.js";
 import { getUserProfile } from "../repositories/users.js";
@@ -12,6 +13,12 @@ const overviewQuery = z.object({ days: z.enum(["7", "30", "90"]).default("30").t
 /** False for everyone when ADMIN_EMAIL isn't set. */
 export function isAdminEmail(env: Env, email: string): boolean {
   return env.ADMIN_EMAIL !== undefined && email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
+}
+
+/** Looks the email up each time, so changing ADMIN_EMAIL takes effect without signing out. */
+export async function isAdminUser(env: Env, db: Db, scope: TenantScope): Promise<boolean> {
+  const profile = await getUserProfile(db, scope);
+  return profile !== null && isAdminEmail(env, profile.email);
 }
 
 export type ModelStatus = "ok" | "missing" | "unreachable";
@@ -31,10 +38,8 @@ async function checkOllama(env: Env): Promise<{ status: ModelStatus; missing: st
 }
 
 export function adminRoutes({ env, db }: { env: Env; db: Db }) {
-  // Looks the email up on every request, so changing ADMIN_EMAIL takes effect without signing out.
   const requireAdmin = async (request: FastifyRequest) => {
-    const profile = await getUserProfile(db, requireTenant(request));
-    if (!profile || !isAdminEmail(env, profile.email)) throw new HttpError(403, "FORBIDDEN", "Only the admin can see this page");
+    if (!(await isAdminUser(env, db, requireTenant(request)))) throw new HttpError(403, "FORBIDDEN", "Only the admin can see this page");
   };
 
   return async function (app: FastifyInstance) {
