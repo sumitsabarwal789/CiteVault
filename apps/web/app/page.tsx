@@ -46,7 +46,7 @@ const FOOTER_LINKS = [
 
 function FeatureCard({ eyebrow, title, wide = false, children }: { eyebrow: string; title: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <article className={`flex flex-col overflow-hidden rounded-xl bg-[#f9f9f8] ${wide ? "md:col-span-2 md:flex-row" : ""}`}>
+    <article className={`flex flex-col overflow-hidden rounded-xl bg-surface ${wide ? "md:col-span-2 md:flex-row" : ""}`}>
       <div className={`p-6 ${wide ? "md:w-2/5" : ""}`}>
         <p className="text-sm">{eyebrow}</p>
         <h3 className="mt-2 text-[1.375rem] leading-7 font-bold tracking-[-0.015em] text-balance">{title}</h3>
@@ -132,7 +132,7 @@ export default function HomePage() {
           <ul className="grid grid-cols-2 gap-x-16 gap-y-2.5">
             {FOOTER_LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="hover:text-primary">
+                <Link href={l.href} className="hover:text-secondary-foreground">
                   {l.label}
                 </Link>
               </li>

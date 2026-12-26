@@ -13,7 +13,7 @@ export function StartButtons({ onWarm = false }: { onWarm?: boolean }) {
       <Button asChild size="lg">
         <Link href={user ? "/documents" : "/signup"}>{user ? "Open your documents" : "Get started"}</Link>
       </Button>
-      <Button asChild size="lg" variant="secondary" className={cn(onWarm && "bg-card")}>
+      <Button asChild size="lg" variant="secondary" className={cn(onWarm && "bg-card dark:bg-secondary")}>
         {user ? <Link href="/#how-it-works">How it works</Link> : <Link href="/login">Sign in</Link>}
       </Button>
     </div>

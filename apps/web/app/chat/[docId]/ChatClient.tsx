@@ -29,7 +29,7 @@ function PagePill({ source, claim, onOpen }: { source: ChatSource; claim: string
       type="button"
       onClick={() => onOpen(source, claim)}
       aria-label={`Source ${source.n}: show page ${source.pageNumber} in the document`}
-      className="mx-0.5 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-secondary-foreground hover:bg-[#cde7fc]"
+      className="mx-0.5 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-secondary-foreground hover:bg-secondary-hover"
     >
       p. {source.pageNumber}
     </button>

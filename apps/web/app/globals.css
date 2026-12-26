@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* The app is light only. This keeps the dark: styles in shadcn components off, whatever the system theme. */
+/* The dark class goes on <html>. See lib/theme.ts. */
 @custom-variant dark (&:is(.dark *));
 
 /* Invisible, selectable text over each PDF page. The custom properties are the
@@ -42,12 +42,14 @@
 @theme inline {
   --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
   --color-primary-hover: var(--primary-hover);
-  --color-tag-green: #dbeddb;
-  --color-tag-green-ink: #1c5b30;
-  --color-tag-yellow: #fdecc8;
-  --color-tag-yellow-ink: #70470c;
-  --color-tag-red: #ffe5e0;
-  --color-tag-red-ink: #96281b;
+  --color-secondary-hover: var(--secondary-hover);
+  --color-surface: var(--surface);
+  --color-tag-green: var(--tag-green);
+  --color-tag-green-ink: var(--tag-green-ink);
+  --color-tag-yellow: var(--tag-yellow);
+  --color-tag-yellow-ink: var(--tag-yellow-ink);
+  --color-tag-red: var(--tag-red);
+  --color-tag-red-ink: var(--tag-red-ink);
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 4%), 0 4px 18px rgb(0 0 0 / 5%);
   --shadow-float: 0 6px 15px rgb(0 0 0 / 3%), 0 18px 60px rgb(0 0 0 / 9%);
   --color-ring: var(--ring);
@@ -77,7 +79,10 @@
   --radius-4xl: calc(var(--radius) + 24px);
 }
 
-:root {
+/* .light keeps one area light on a dark page, such as a sheet of paper. */
+:root,
+.light {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #111111;
   --card: #ffffff;
@@ -88,7 +93,9 @@
   --primary-hover: #005bab;
   --primary-foreground: #ffffff;
   --secondary: #e6f3fe;
+  --secondary-hover: #cde7fc;
   --secondary-foreground: #005bab;
+  --surface: #f9f9f8;
   --muted: #f6f5f4;
   --muted-foreground: #65625e;
   --accent: #f1f0ee;
@@ -97,7 +104,44 @@
   --border: #e6e5e3;
   --input: #d3d1cd;
   --ring: #0075de;
+  --tag-green: #dbeddb;
+  --tag-green-ink: #1c5b30;
+  --tag-yellow: #fdecc8;
+  --tag-yellow-ink: #70470c;
+  --tag-red: #ffe5e0;
+  --tag-red-ink: #96281b;
   --radius: 0.5rem;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #191919;
+  --foreground: #ededec;
+  --card: #252525;
+  --card-foreground: #ededec;
+  --popover: #252525;
+  --popover-foreground: #ededec;
+  --primary: #0075de;
+  --primary-hover: #005bab;
+  --primary-foreground: #ffffff;
+  --secondary: #17314a;
+  --secondary-hover: #1f4263;
+  --secondary-foreground: #8cc4fa;
+  --surface: #202020;
+  --muted: #232323;
+  --muted-foreground: #a5a29d;
+  --accent: #333333;
+  --accent-foreground: #ededec;
+  --destructive: #ff8a7a;
+  --border: #373737;
+  --input: #4d4d4d;
+  --ring: #4a9ff0;
+  --tag-green: #1f3d2a;
+  --tag-green-ink: #a3dcb4;
+  --tag-yellow: #45350f;
+  --tag-yellow-ink: #f3cf82;
+  --tag-red: #4a221d;
+  --tag-red-ink: #ffb3a7;
 }
 
 @layer base {

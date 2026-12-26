@@ -200,7 +200,7 @@ function Beam({ reduced }: { reduced: boolean }) {
         animate={{ opacity: 1, scaleY: 1 }}
         transition={reduced ? { duration: 0.2 } : { type: "spring", stiffness: 300, damping: 30 }}
         style={{ originY: 1 }}
-        className="absolute h-39 w-14.5 rounded-full bg-linear-to-t from-black/5 to-transparent to-78% blur-[6px]"
+        className="absolute h-39 w-14.5 rounded-full bg-linear-to-t from-foreground/5 to-transparent to-78% blur-[6px]"
       />
       {!reduced &&
         [0, 1, 2].map((i) => (
@@ -210,7 +210,7 @@ function Beam({ reduced }: { reduced: boolean }) {
             animate={{ opacity: [0, 1, 0], y: -34 - i * 8 }}
             transition={{ duration: 1.2, delay: 0.1 + i * 0.16, ease: [0.23, 1, 0.32, 1] }}
             style={{ left: `calc(50% + ${(i - 1) * 18}px)` }}
-            className="absolute size-[3px] rounded-full bg-black/10"
+            className="absolute size-[3px] rounded-full bg-foreground/10"
           />
         ))}
     </div>

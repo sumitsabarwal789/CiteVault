@@ -34,7 +34,7 @@ export function RotatingWord() {
 
   return (
     <span
-      className="relative top-[0.035em] inline-flex items-center gap-[0.16em] rounded-full px-[0.34em] py-[0.02em] align-bottom font-medium transition-colors duration-300"
+      className="relative top-[0.035em] inline-flex items-center gap-[0.16em] rounded-full px-[0.34em] py-[0.02em] align-bottom font-medium text-[#111] transition-colors duration-300"
       style={{ background: word.pill }}
     >
       <span className="size-[0.36em] shrink-0 rounded-full transition-colors duration-300" style={{ background: word.dot }} />

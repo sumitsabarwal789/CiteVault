@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/useUser";
@@ -14,7 +15,8 @@ export function UserMenu() {
   }
 
   return (
-    <div className="ml-auto flex min-w-0 items-center gap-2 justify-self-end text-sm">
+    <div className="ml-auto flex min-w-0 items-center gap-2 justify-self-end text-sm max-sm:gap-0.5">
+      <ThemeToggle />
       {user && (
         <>
           <span className="truncate px-1 text-muted-foreground max-sm:hidden">{user.displayName ?? user.email}</span>

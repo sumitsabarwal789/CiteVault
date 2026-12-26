@@ -29,28 +29,36 @@
         "value": "var(--primary-hover)",
         "source": "app/globals.css"
       },
+      "--color-secondary-hover": {
+        "value": "var(--secondary-hover)",
+        "source": "app/globals.css"
+      },
+      "--color-surface": {
+        "value": "var(--surface)",
+        "source": "app/globals.css"
+      },
       "--color-tag-green": {
-        "value": "#dbeddb",
+        "value": "var(--tag-green)",
         "source": "app/globals.css"
       },
       "--color-tag-green-ink": {
-        "value": "#1c5b30",
+        "value": "var(--tag-green-ink)",
         "source": "app/globals.css"
       },
       "--color-tag-yellow": {
-        "value": "#fdecc8",
+        "value": "var(--tag-yellow)",
         "source": "app/globals.css"
       },
       "--color-tag-yellow-ink": {
-        "value": "#70470c",
+        "value": "var(--tag-yellow-ink)",
         "source": "app/globals.css"
       },
       "--color-tag-red": {
-        "value": "#ffe5e0",
+        "value": "var(--tag-red)",
         "source": "app/globals.css"
       },
       "--color-tag-red-ink": {
-        "value": "#96281b",
+        "value": "var(--tag-red-ink)",
         "source": "app/globals.css"
       },
       "--color-ring": {
@@ -126,19 +134,19 @@
         "source": "app/globals.css"
       },
       "--background": {
-        "value": "#ffffff",
+        "value": "#191919",
         "source": "app/globals.css"
       },
       "--foreground": {
-        "value": "#111111",
+        "value": "#ededec",
         "source": "app/globals.css"
       },
       "--card-foreground": {
-        "value": "#111111",
+        "value": "#ededec",
         "source": "app/globals.css"
       },
       "--popover-foreground": {
-        "value": "#111111",
+        "value": "#ededec",
         "source": "app/globals.css"
       },
       "--primary": {
@@ -154,39 +162,43 @@
         "source": "app/globals.css"
       },
       "--secondary": {
-        "value": "#e6f3fe",
+        "value": "#17314a",
+        "source": "app/globals.css"
+      },
+      "--secondary-hover": {
+        "value": "#1f4263",
         "source": "app/globals.css"
       },
       "--secondary-foreground": {
-        "value": "#005bab",
+        "value": "#8cc4fa",
         "source": "app/globals.css"
       },
       "--muted": {
-        "value": "#f6f5f4",
+        "value": "#232323",
         "source": "app/globals.css"
       },
       "--muted-foreground": {
-        "value": "#65625e",
+        "value": "#a5a29d",
         "source": "app/globals.css"
       },
       "--accent": {
-        "value": "#f1f0ee",
+        "value": "#333333",
         "source": "app/globals.css"
       },
       "--accent-foreground": {
-        "value": "#111111",
+        "value": "#ededec",
         "source": "app/globals.css"
       },
       "--destructive": {
-        "value": "#b42318",
+        "value": "#ff8a7a",
         "source": "app/globals.css"
       },
       "--border": {
-        "value": "#e6e5e3",
+        "value": "#373737",
         "source": "app/globals.css"
       },
       "--ring": {
-        "value": "#0075de",
+        "value": "#4a9ff0",
         "source": "app/globals.css"
       }
     },
@@ -271,7 +283,7 @@
   },
   "constraints": {
     "must": [
-      "Light theme only: the app has no dark mode",
+      "Light and dark themes: use color tokens, never fixed colors for text or surfaces",
       "Inter, heavy tight headings, blue primary, warm grey surfaces, 12px card corners",
       "Use the color tokens in app/globals.css"
     ],
@@ -312,5 +324,5 @@
       "source": "package.json"
     }
   ],
-  "generatedAt": "2026-12-26T22:31:34.040Z"
+  "generatedAt": "2026-12-26T22:44:00.428Z"
 }

@@ -22,7 +22,7 @@ function PaperLines({ widths }: { widths: number[] }) {
 /** A page with the cited passage highlighted. */
 function Paper({ className }: { className?: string }) {
   return (
-    <div className={cn("space-y-2.5 bg-card p-5 text-left shadow-soft", className)}>
+    <div className={cn("light space-y-2.5 bg-card p-5 text-foreground text-left shadow-soft", className)}>
       <p className="text-[13px] font-bold">4. Paid leave</p>
       <PaperLines widths={[96, 88, 93]} />
       <p className="rounded-sm bg-[#fff1b8] px-1.5 py-1 text-[11px] leading-relaxed">
@@ -45,11 +45,11 @@ export function AppMockup() {
     >
       <div className="flex h-9 items-center gap-1.5 border-b border-border bg-muted px-4">
         {[0, 1, 2].map((i) => (
-          <span key={i} className="size-2.5 rounded-full bg-[#dcdad6]" />
+          <span key={i} className="size-2.5 rounded-full bg-input" />
         ))}
       </div>
       <div className="grid md:h-[27rem] md:grid-cols-[1fr_19rem] lg:grid-cols-[12rem_1fr_21rem]">
-        <div className="space-y-1 border-r border-border bg-[#f9f9f8] p-3 text-[13px] max-lg:hidden">
+        <div className="space-y-1 border-r border-border bg-surface p-3 text-[13px] max-lg:hidden">
           <p className="flex items-center gap-2 px-2 pt-1 pb-3 font-semibold">
             <Logo className="size-5" /> CiteVault
           </p>

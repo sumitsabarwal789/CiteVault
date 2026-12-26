@@ -94,7 +94,7 @@ export function PdfViewer({ docId, target, onClose }: { docId: string; target: C
   return (
     <aside
       aria-label="Document viewer"
-      className="fixed inset-0 z-30 flex flex-col bg-white lg:sticky lg:inset-auto lg:top-20 lg:z-10 lg:h-[calc(100vh-6rem)] lg:rounded-xl lg:border lg:border-border lg:shadow-soft"
+      className="fixed inset-0 z-30 flex flex-col bg-card lg:sticky lg:inset-auto lg:top-20 lg:z-10 lg:h-[calc(100vh-6rem)] lg:rounded-xl lg:border lg:border-border lg:shadow-soft"
     >
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 text-sm">
         <p className="font-medium" aria-live="polite">
@@ -222,7 +222,7 @@ function PdfPage({ pdf, pageNumber, width, defaultAspect, target, onHighlight }:
   }, [text, target, onHighlight]);
 
   return (
-    <div data-page={pageNumber} className="relative bg-white shadow-sm" style={{ height: Math.round(width * aspect) }}>
+    <div data-page={pageNumber} className="light relative bg-white shadow-sm" style={{ height: Math.round(width * aspect) }}>
       <div ref={hostRef} className="absolute inset-0" />
       {failed && <p className="p-4 text-sm text-destructive">Couldn&apos;t draw page {pageNumber}.</p>}
     </div>

@@ -68,7 +68,7 @@ export function AnswersChart({ daily }: { daily: AdminOverview["daily"] }) {
             </div>
             {current && active !== null && (
               <div
-                className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-white px-3 py-2 text-xs whitespace-nowrap shadow-sm"
+                className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-popover px-3 py-2 text-xs whitespace-nowrap shadow-sm"
                 style={active < daily.length / 2 ? { left: `${((active + 1) / daily.length) * 100}%` } : { right: `${(1 - active / daily.length) * 100}%` }}
               >
                 <p className="font-medium">{dayLabel(current.day)}</p>
