@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type DocumentItem, type DocumentStatus } from "@/lib/api";
+import { formatSize } from "@/lib/format";
 
 const STATUS_LABEL: Record<DocumentStatus, string> = {
   pending: "Queued",
@@ -17,12 +18,6 @@ const STATUS_CLASS: Record<DocumentStatus, string> = {
   ready: "bg-emerald-50 text-emerald-800",
   failed: "bg-red-50 text-red-700",
 };
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export function DocumentsClient() {
   const [docs, setDocs] = useState<DocumentItem[] | null>(null);

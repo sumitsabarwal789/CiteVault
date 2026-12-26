@@ -18,6 +18,64 @@ export interface UserProfile {
   email: string;
   displayName: string | null;
   avatarUrl: string | null;
+  isAdmin: boolean;
+}
+
+export interface AdminOverview {
+  days: number;
+  totals: {
+    users: number;
+    newUsers: number;
+    documents: number;
+    newDocuments: number;
+    storageBytes: number;
+    answers: number;
+    failedRequests: number;
+    tokens: number;
+  };
+  daily: { day: string; cloud: number; ollama: number }[];
+  models: {
+    provider: string;
+    model: string | null;
+    operation: string;
+    requests: number;
+    failed: number;
+    promptTokens: number;
+    completionTokens: number;
+    medianLatencyMs: number | null;
+  }[];
+  users: {
+    id: string;
+    email: string;
+    displayName: string | null;
+    signIn: string[];
+    createdAt: string;
+    lastActiveAt: string | null;
+    documents: number;
+    storageBytes: number;
+    answers: number;
+    embeddingTokensToday: number;
+    generationTokensToday: number;
+  }[];
+  problems: { id: string; title: string; email: string; status: DocumentStatus; error: string | null; updatedAt: string }[];
+  limits: { embedding: number; generation: number };
+  llm: {
+    mode: "cloud" | "ollama" | "auto";
+    cloud: { model: string; keySet: boolean } | null;
+    ollama: { status: "ok" | "missing" | "unreachable"; missing: string[] } | null;
+  };
+}
+
+/** GET /health. Answers 503 with the same body when a check fails. */
+export interface Health {
+  status: "ok" | "degraded";
+  checks: Record<"postgres" | "redis" | "storage", { status: "ok" | "error"; error?: string }>;
+}
+
+export async function fetchHealth(): Promise<Health> {
+  const res = await fetch(`${API_URL}/health`);
+  if (!res.ok && res.status !== 503) throw await toApiError(res);
+  return (await res.json()) as Health;
 }
 
 export interface ChatSource {

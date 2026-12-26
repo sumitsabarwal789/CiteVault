@@ -25,9 +25,14 @@ export function UserMenu() {
     );
   }
   return (
-    <div className="ml-auto flex items-center gap-3">
-      <span className="text-zinc-600">{user.displayName ?? user.email}</span>
-      <button type="button" onClick={signOut} className="text-zinc-600 hover:text-zinc-900">
+    <div className="ml-auto flex min-w-0 items-center gap-3">
+      {user.isAdmin && (
+        <Link href="/admin" className="text-zinc-600 hover:text-zinc-900">
+          Admin
+        </Link>
+      )}
+      <span className="truncate text-zinc-600">{user.displayName ?? user.email}</span>
+      <button type="button" onClick={signOut} className="shrink-0 text-zinc-600 hover:text-zinc-900">
         Sign out
       </button>
     </div>

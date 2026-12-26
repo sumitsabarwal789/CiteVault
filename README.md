@@ -47,6 +47,10 @@ Sign up with email and password at http://localhost:3000/signup. GitHub/Google s
 create an OAuth app and put its ID and secret in `.env`.
 Callback URLs: `http://localhost:4000/auth/github/callback` and `http://localhost:4000/auth/google/callback`.
 
+For the admin dashboard, set `ADMIN_EMAIL` in `.env` to your account's email, restart the API and open
+http://localhost:3000/admin. Create that account before anyone else can reach the app, because sign-up
+doesn't check who owns an email address.
+
 Then, in three terminals:
 
 ```bash

@@ -24,6 +24,7 @@ import {
   type OAuthProviderName,
 } from "../services/auth/oauth.js";
 import { sessionCookieOptions, signSession } from "../services/auth/session.js";
+import { isAdminEmail } from "./admin.js";
 
 const STATE_TTL_SECONDS = 600;
 const stateKey = (state: string) => `oauth:state:${state}`;
@@ -167,7 +168,7 @@ export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
     app.get("/auth/me", async (request) => {
       const profile = await getUserProfile(db, requireTenant(request));
       if (!profile) throw notFound("User not found");
-      return profile;
+      return { ...profile, isAdmin: isAdminEmail(env, profile.email) };
     });
   };
 }

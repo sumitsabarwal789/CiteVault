@@ -11,6 +11,7 @@ import { createRedis } from "./db/redis.js";
 import { HttpError, LlmError } from "./lib/errors.js";
 import { buildLoggerOptions } from "./lib/logger.js";
 import authPlugin from "./plugins/auth.js";
+import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { documentRoutes } from "./routes/documents.js";
 import { healthRoutes } from "./routes/health.js";
@@ -117,6 +118,7 @@ export async function buildApp(env: Env, deps: AppDeps = {}): Promise<FastifyIns
     healthRoutes({ db, redis, storage, embeddingDim: env.EMBEDDING_DIM, llm: { name: llm.name, configured: llm.configured } }),
   );
   await app.register(authRoutes({ env, db, redis }));
+  await app.register(adminRoutes({ env, db }), { prefix: "/v1" });
   await app.register(
     documentRoutes({
       db,

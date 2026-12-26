@@ -32,6 +32,9 @@ const envSchema = z
     /** Optional cookie Domain, e.g. ".example.com" when web and API are on sibling subdomains. */
     AUTH_COOKIE_DOMAIN: optionalString,
 
+    /** The account with this email can open /admin. Leave empty for no admin. */
+    ADMIN_EMAIL: z.preprocess(emptyToUndefined, z.string().trim().pipe(z.email()).optional()),
+
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
     GOOGLE_CLIENT_ID: optionalString,
