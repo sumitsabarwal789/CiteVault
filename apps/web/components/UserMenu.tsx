@@ -19,7 +19,7 @@ export function UserMenu() {
       <ThemeToggle />
       {user && (
         <>
-          <span className="truncate px-1 text-muted-foreground max-sm:hidden">{user.displayName ?? user.email}</span>
+          <span className="truncate px-1 text-foreground/75 max-sm:hidden">{user.displayName ?? user.email}</span>
           <Button variant="ghost" className="px-2.5" onClick={() => void signOut()}>
             Sign out
           </Button>

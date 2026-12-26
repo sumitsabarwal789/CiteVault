@@ -4,8 +4,7 @@ import laptopArt from "@/components/home/art/laptop.svg";
 import lockArt from "@/components/home/art/lock.svg";
 import questionArt from "@/components/home/art/question.svg";
 import sourceArt from "@/components/home/art/source.svg";
-import { AnswerMockup, AppMockup, PassageMockup, UploadMockup } from "@/components/home/Mockups";
-import { RotatingWord } from "@/components/home/RotatingWord";
+import { Hero } from "@/components/home/Hero";
 import { StartButtons } from "@/components/home/StartButtons";
 import { Logo } from "@/components/Logo";
 import { GradientCard } from "@/components/ui/gradient-card";
@@ -38,8 +37,8 @@ const PROMISES = [
     badgeColor: "#2f73dc",
     title: "Every answer shows its source",
     description: "You see the passages it used, with page numbers for PDFs.",
-    ctaText: "See how it works",
-    ctaHref: "/#how-it-works",
+    ctaText: "Try it on a document",
+    ctaHref: "/documents",
     imageUrl: sourceArt.src,
   },
   {
@@ -71,52 +70,14 @@ const FOOTER_LINKS = [
   { href: "/signup", label: "Create an account" },
 ];
 
-function FeatureCard({ eyebrow, title, wide = false, children }: { eyebrow: string; title: string; wide?: boolean; children: React.ReactNode }) {
-  return (
-    <article className={`flex flex-col overflow-hidden rounded-xl bg-surface ${wide ? "md:col-span-2 md:flex-row" : ""}`}>
-      <div className={`p-6 ${wide ? "md:w-2/5" : ""}`}>
-        <p className="text-sm">{eyebrow}</p>
-        <h3 className="mt-2 text-[1.375rem] leading-7 font-bold tracking-[-0.015em] text-balance">{title}</h3>
-      </div>
-      <div className={wide ? "flex-1" : "flex-1 px-6 pt-4"}>{children}</div>
-    </article>
-  );
-}
-
 export default function HomePage() {
   return (
     <>
       <main>
-        <section className={`${WIDTH} pt-12 text-center sm:pt-20`}>
-          <h1 className="text-[clamp(2.5rem,7.4vw,5.75rem)] leading-[1.12] font-bold tracking-[-0.05em]">
-            <RotatingWord /> your documents.
-            <br />
-            See the source.
-          </h1>
-          <p className="mx-auto mt-5 mb-6 max-w-2xl text-lg text-pretty sm:text-xl">
-            Upload a file, ask it anything, and get an answer that shows you the passage it came from.
-          </p>
-          <StartButtons />
-          <div className="mx-auto mt-14 max-w-[64rem] sm:mt-20">
-            <AppMockup />
-          </div>
-        </section>
+        <Hero />
 
-        <section id="how-it-works" className={`${WIDTH} pt-24 sm:pt-32`}>
-          <h2 className={HEADING}>Answers you can check.</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <FeatureCard eyebrow="Upload" title="Add PDF, text and Markdown files.">
-              <UploadMockup />
-            </FeatureCard>
-            <FeatureCard eyebrow="Ask" title="Get an answer with its page number.">
-              <AnswerMockup />
-            </FeatureCard>
-            <FeatureCard wide eyebrow="Check" title="Click the page number to see the passage highlighted in your PDF.">
-              <PassageMockup />
-            </FeatureCard>
-          </div>
-
-          <h3 className="mt-12 text-sm text-muted-foreground">Things to try</h3>
+        <section className={`${WIDTH} pt-24 sm:pt-32`}>
+          <h2 className="text-sm text-muted-foreground">Things to try</h2>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {QUESTIONS.map(({ icon: Icon, color, text }) => (
               <li key={text} className="rounded-xl border border-border p-6 max-lg:flex max-lg:items-center max-lg:gap-4">
@@ -129,7 +90,7 @@ export default function HomePage() {
           </ul>
         </section>
 
-        <section className={`${WIDTH} py-24 sm:py-32`}>
+        <section id="how-it-works" className={`${WIDTH} py-24 sm:py-32`}>
           <h2 className={HEADING}>Built to be honest.</h2>
           <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:gap-8">
             {PROMISES.map((card) => (
@@ -142,7 +103,7 @@ export default function HomePage() {
 
         <section className="bg-muted px-6 py-24 text-center sm:py-36">
           <h2 className="mb-5 text-4xl font-bold tracking-[-0.035em] text-balance sm:text-[2.625rem]">Ask your first question.</h2>
-          <StartButtons onWarm />
+          <StartButtons />
         </section>
       </main>
 

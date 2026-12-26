@@ -44,6 +44,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-secondary-hover: var(--secondary-hover);
   --color-surface: var(--surface);
+  --color-hero: var(--hero);
+  --color-frame: var(--frame);
   --color-tag-green: var(--tag-green);
   --color-tag-green-ink: var(--tag-green-ink);
   --color-tag-yellow: var(--tag-yellow);
@@ -96,6 +98,8 @@
   --secondary-hover: #cde7fc;
   --secondary-foreground: #005bab;
   --surface: #f9f9f8;
+  --hero: #b8dbe5;
+  --frame: #25272d;
   --muted: #f6f5f4;
   --muted-foreground: #65625e;
   --accent: #f1f0ee;
@@ -128,6 +132,8 @@
   --secondary-hover: #1f4263;
   --secondary-foreground: #8cc4fa;
   --surface: #202020;
+  --hero: #17343f;
+  --frame: #3b3e46;
   --muted: #232323;
   --muted-foreground: #a5a29d;
   --accent: #333333;
