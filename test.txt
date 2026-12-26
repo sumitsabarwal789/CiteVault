@@ -1,42 +1,27 @@
-Notion
-https://21st.dev/community/sites/www.notion.com
+PocketBase
+https://21st.dev/community/sites/pocketbase.io
 
-Rebuild the Notion website (https://www.notion.com/) in my React project from these 9 captured sections, top to bottom. Match the captured look exactly: layout, spacing, fonts, colors, images, responsiveness and motion. Only adapt them to my brand if I ask.
+Rebuild the PocketBase website (https://pocketbase.io/) in my React project from these 4 captured sections, top to bottom. Match the captured look exactly: layout, spacing, fonts, colors, images, responsiveness and motion. Only adapt them to my brand if I ask.
 
 Each section's ZIP is its complete source. For every section:
 
 1. Download the ZIP of each section and copy its whole src/section/ folder into my project as src/sections/<folder>/. Copy every file in it (.jsx, .js, .css, .json, .svg, .html, images). Skip the rest of the ZIP: it is the Vite scaffold the capture was built in.
 2. Render the sections in this order, each inside a wrapper with its own class:
 ```jsx
-import HeaderNavigation from "./sections/header-navigation/App.jsx"
-import "./sections/header-navigation/style.css"
-import HeroAndCustomerLogos from "./sections/hero-and-customer-logos/App.jsx"
-import "./sections/hero-and-customer-logos/style.css"
-import KnowledgeCaptureAnd from "./sections/knowledge-capture-and/App.jsx"
-import "./sections/knowledge-capture-and/style.css"
-import AgentAutomation from "./sections/agent-automation/App.jsx"
-import "./sections/agent-automation/style.css"
-import AgentUseCases from "./sections/agent-use-cases/App.jsx"
-import "./sections/agent-use-cases/style.css"
-import CustomerTestimonials from "./sections/customer-testimonials/App.jsx"
-import "./sections/customer-testimonials/style.css"
-import AdoptionStatistics from "./sections/adoption-statistics/App.jsx"
-import "./sections/adoption-statistics/style.css"
-import GetStarted from "./sections/get-started/App.jsx"
-import "./sections/get-started/style.css"
+import HeroAndNavigation from "./sections/hero-and-navigation/App.jsx"
+import "./sections/hero-and-navigation/style.css"
+import BackendFeaturesAndSdk from "./sections/backend-features-and-sdk/App.jsx"
+import "./sections/backend-features-and-sdk/style.css"
+import FrontendIntegrations from "./sections/frontend-integrations/App.jsx"
+import "./sections/frontend-integrations/style.css"
 import Footer from "./sections/footer/App.jsx"
 import "./sections/footer/style.css"
 
 export default () => (
   <>
-    <div className="header-navigation-root"><HeaderNavigation /></div>
-    <div className="hero-and-customer-logos-root"><HeroAndCustomerLogos /></div>
-    <div className="knowledge-capture-and-root"><KnowledgeCaptureAnd /></div>
-    <div className="agent-automation-root"><AgentAutomation /></div>
-    <div className="agent-use-cases-root"><AgentUseCases /></div>
-    <div className="customer-testimonials-root"><CustomerTestimonials /></div>
-    <div className="adoption-statistics-root"><AdoptionStatistics /></div>
-    <div className="get-started-root"><GetStarted /></div>
+    <div className="hero-and-navigation-root"><HeroAndNavigation /></div>
+    <div className="backend-features-and-sdk-root"><BackendFeaturesAndSdk /></div>
+    <div className="frontend-integrations-root"><FrontendIntegrations /></div>
     <div className="footer-root"><Footer /></div>
   </>
 )
@@ -48,70 +33,37 @@ export default () => (
 7. In a TypeScript project, enable "allowJs" (or rename the .jsx files to .tsx). In Next.js, add "use client" to the section components and load them with next/dynamic and ssr: false if they touch window or document.
 8. Open the page and compare each section with its screenshot side by side; fix every difference.
 
-## 1. Header navigation
+## 1. Hero and navigation
 
-Folder: src/sections/header-navigation/, wrapper class: header-navigation-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/01-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=7b083e425135a985917fc9b477826ebeff82ce80dada967b2d2c173e2c578578&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-header-navigation.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/01-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/01-section/preview.html
+Folder: src/sections/hero-and-navigation/, wrapper class: hero-and-navigation-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/01-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T231605Z&X-Amz-Expires=3600&X-Amz-Signature=93215cc2c24262cc78d772acac5ea057401bcc1a73282a7a82a6bc1322897ee6&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22pocketbase-hero-and-navigation.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/01-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/01-section/preview.html
 
-## 2. Hero and customer logos
+## 2. Backend features and SDK example
 
-Folder: src/sections/hero-and-customer-logos/, wrapper class: hero-and-customer-logos-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/02-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=44b571b728e0c84a5132934815f92fba5570f1eccba4e172aa3bf85404e4dfe5&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-hero-and-customer-logos.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/02-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/02-section/preview.html
+Folder: src/sections/backend-features-and-sdk/, wrapper class: backend-features-and-sdk-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/02-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T231605Z&X-Amz-Expires=3600&X-Amz-Signature=5b261149deea48b0c74277a24b950fbc384b0ac65e7cc630f9640b306d01443c&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22pocketbase-backend-features-and-sdk-example.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/02-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/02-section/preview.html
 
-## 3. Knowledge capture and answers
+## 3. Frontend integrations
 
-Folder: src/sections/knowledge-capture-and/, wrapper class: knowledge-capture-and-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/03-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=bfa5ce61c8fd0a407014937ea61fdf3e4af2ff213f8871ec10cda1bf2d68f247&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-knowledge-capture-and-answers.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/03-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/03-section/preview.html
+Folder: src/sections/frontend-integrations/, wrapper class: frontend-integrations-root
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/03-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T231605Z&X-Amz-Expires=3600&X-Amz-Signature=1b183e41fa95db3b2da1843eca5704aad6553f5673ee03c4cf77c5e310725a4a&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22pocketbase-frontend-integrations.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/03-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/03-section/preview.html
 
-## 4. Agent automation
-
-Folder: src/sections/agent-automation/, wrapper class: agent-automation-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/04-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=cb66f76d7e3519a7be67cdcd0b900f412bb2acb3821bbd90141b509cc56b7b7e&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-agent-automation.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/04-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/04-section/preview.html
-
-## 5. Agent use cases
-
-Folder: src/sections/agent-use-cases/, wrapper class: agent-use-cases-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/05-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=4369970be4e1017430ca0e4aecc8db8047adda99b57e84c6745a5be7e9b4cdaa&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-agent-use-cases.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/05-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/05-section/preview.html
-
-## 6. Customer testimonials
-
-Folder: src/sections/customer-testimonials/, wrapper class: customer-testimonials-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/06-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=8b5647366ae79893fd5c1f18208e83caa470fee5d6272c67a2a20e924f9b5a6b&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-customer-testimonials.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/06-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/06-section/preview.html
-
-## 7. Adoption statistics
-
-Folder: src/sections/adoption-statistics/, wrapper class: adoption-statistics-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/07-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=54841d8e8ccccf1839c04de78ff6c70801a47c54447eace48fcb3f31fdb6b0cd&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-adoption-statistics.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/07-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/07-section/preview.html
-
-## 8. Get started
-
-Folder: src/sections/get-started/, wrapper class: get-started-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/08-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=b23be6423ae9f0fc862740b2e4b76ae31e62de5ad1ae8f4ed56614f28883e7c9&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-get-started.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/08-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/08-section/preview.html
-
-## 9. Footer
+## 4. Footer
 
 Folder: src/sections/footer/, wrapper class: footer-root
-Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/09-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T222302Z&X-Amz-Expires=3600&X-Amz-Signature=3e392e5c6798edfc0add70024c3d42f16f549bdeaae40e0af465c07262a63fe8&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22notion-footer.zip%22&response-content-type=application%2Fzip&x-id=GetObject
-Screenshot: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/09-section/original.png
-Live preview: https://assets.21st.dev/sites-v1/published/3b15d03237d116eb4865e6f50814bb8587954c4dad61a4a4d91db5181b207ff3/09-section/preview.html
+Source ZIP: https://21st-sites-review.c65c8ba13697ad2e3b97b0ccff517f03.r2.cloudflarestorage.com/sites-v1/source/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/04-section/source.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ec0fc1f90161d267f4db1a6b3ed2de2c%2F20261226%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261226T231605Z&X-Amz-Expires=3600&X-Amz-Signature=b74a7e7888a6e9728d1067c30a484914acde0010066e75da694f5c592c0eeab5&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22pocketbase-footer.zip%22&response-content-type=application%2Fzip&x-id=GetObject
+Screenshot: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/04-section/original.png
+Live preview: https://assets.21st.dev/sites-v1/published/4a4e46c8aa4ce8c3742e5adfc61d346ab463346f8c9bd4e51773df594959ecd2/04-section/preview.html
 
 The source links open for 1 hour. If one has expired, ask me to copy this prompt again (or call get_site_section again); it costs nothing more. If you cannot download these URLs, ask me to attach the ZIPs. Do not invent missing source or assets.
 
-# Personal taste
-Personal · v1
+# Website for my project Taste
+Project Website for my project · v2
+- Raycast https://21st.dev/community/sites/www.raycast.com
+- Raycast https://21st.dev/community/sites/www.raycast.com

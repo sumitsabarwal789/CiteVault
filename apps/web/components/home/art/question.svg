@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="face" x1="90" y1="50" x2="310" y2="330" gradientUnits="userSpaceOnUse"><stop stop-color="#ffc46b"/><stop offset="1" stop-color="#e98a1f"/></linearGradient>
+    <linearGradient id="side" x1="200" y1="80" x2="200" y2="360" gradientUnits="userSpaceOnUse"><stop stop-color="#d97a14"/><stop offset="1" stop-color="#a9560a"/></linearGradient>
+    <linearGradient id="mark" x1="200" y1="110" x2="200" y2="270" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe9cc"/></linearGradient>
+  </defs>
+  <g transform="rotate(-10 200 200)">
+    <path d="M128 72h160a66 66 0 0 1 66 66v92a66 66 0 0 1-66 66h-74l-62 58c-7 6-17 2-17-8v-50h-7a66 66 0 0 1-66-66v-92a66 66 0 0 1 66-66z" fill="url(#side)"/>
+    <path d="M116 56h160a66 66 0 0 1 66 66v92a66 66 0 0 1-66 66h-74l-62 58c-7 6-17 2-17-8v-50h-7a66 66 0 0 1-66-66v-92a66 66 0 0 1 66-66z" fill="url(#face)"/>
+    <path d="M66 126a52 52 0 0 1 52-54h150" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
+    <g stroke-linecap="round" stroke-linejoin="round" stroke-width="27">
+      <path d="M164 139c2-22 17-34 37-34 22 0 38 14 38 34 0 28-36 30-36 60" stroke="#b9620c" transform="translate(5 7)"/>
+      <path d="M208 243v.1" stroke="#b9620c"/>
+      <path d="M164 139c2-22 17-34 37-34 22 0 38 14 38 34 0 28-36 30-36 60M203 236v.1" stroke="url(#mark)"/>
+    </g>
+  </g>
+</svg>

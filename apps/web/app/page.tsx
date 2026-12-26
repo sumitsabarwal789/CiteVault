@@ -1,9 +1,14 @@
 import Link from "next/link";
-import { CircleHelp, CloudOff, FileSearch, Landmark, Lock, Quote, ReceiptText, ScrollText } from "lucide-react";
+import { FileSearch, Landmark, Quote, ReceiptText, ScrollText } from "lucide-react";
+import laptopArt from "@/components/home/art/laptop.svg";
+import lockArt from "@/components/home/art/lock.svg";
+import questionArt from "@/components/home/art/question.svg";
+import sourceArt from "@/components/home/art/source.svg";
 import { AnswerMockup, AppMockup, PassageMockup, UploadMockup } from "@/components/home/Mockups";
 import { RotatingWord } from "@/components/home/RotatingWord";
 import { StartButtons } from "@/components/home/StartButtons";
 import { Logo } from "@/components/Logo";
+import { GradientCard } from "@/components/ui/gradient-card";
 
 const HEADING = "text-4xl font-bold tracking-[-0.035em] text-balance sm:text-[3.375rem] sm:leading-[1.1]";
 const WIDTH = "mx-auto w-full max-w-[78rem] px-6";
@@ -18,24 +23,46 @@ const QUESTIONS = [
 
 const PROMISES = [
   {
-    icon: CircleHelp,
-    background: "linear-gradient(#c93d2b, #6e1a10)",
-    title: "It says when it doesn't know.",
-    text: "If your document doesn't cover the question, you're told so instead of getting a guess.",
+    gradient: "orange",
+    badgeText: "No guessing",
+    badgeColor: "#f59e0b",
+    title: "It says when it doesn't know",
+    description: "If your document doesn't cover the question, you're told so instead of getting a guess.",
+    ctaText: "Ask a question",
+    ctaHref: "/documents",
+    imageUrl: questionArt.src,
   },
   {
-    icon: Lock,
-    background: "linear-gradient(#2a74b3, #0d3459)",
-    title: "Your files stay in your account.",
-    text: "Other people who use this app can't open your documents or search them.",
+    gradient: "gray",
+    badgeText: "Sources included",
+    badgeColor: "#2f73dc",
+    title: "Every answer shows its source",
+    description: "You see the passages it used, with page numbers for PDFs.",
+    ctaText: "See how it works",
+    ctaHref: "/#how-it-works",
+    imageUrl: sourceArt.src,
   },
   {
-    icon: CloudOff,
-    background: "linear-gradient(#94620a, #4d3104)",
-    title: "It can answer without the cloud.",
-    text: "When the cloud model can't be reached, one running locally can take over.",
+    gradient: "purple",
+    badgeText: "Private to you",
+    badgeColor: "#8b5cf6",
+    title: "Your files stay in your account",
+    description: "Other people who use this app can't open your documents or search them.",
+    ctaText: "Add a document",
+    ctaHref: "/documents",
+    imageUrl: lockArt.src,
   },
-];
+  {
+    gradient: "green",
+    badgeText: "Works offline",
+    badgeColor: "#10b981",
+    title: "It can answer without the cloud",
+    description: "When the cloud model can't be reached, one running locally can take over.",
+    ctaText: "Open your documents",
+    ctaHref: "/documents",
+    imageUrl: laptopArt.src,
+  },
+] as const;
 
 const FOOTER_LINKS = [
   { href: "/documents", label: "Documents" },
@@ -104,12 +131,10 @@ export default function HomePage() {
 
         <section className={`${WIDTH} py-24 sm:py-32`}>
           <h2 className={HEADING}>Built to be honest.</h2>
-          <ul className="mt-8 grid gap-6 md:grid-cols-3">
-            {PROMISES.map(({ icon: Icon, background, title, text }) => (
-              <li key={title} className="flex min-h-72 flex-col rounded-xl p-6 text-white md:min-h-[26rem]" style={{ background }}>
-                <Icon aria-hidden="true" className="size-10" strokeWidth={1.6} />
-                <h3 className="mt-auto pt-10 font-serif text-2xl leading-8 text-balance">{title}</h3>
-                <p className="mt-2 text-[15px] leading-6 text-pretty">{text}</p>
+          <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:gap-8">
+            {PROMISES.map((card) => (
+              <li key={card.title}>
+                <GradientCard {...card} />
               </li>
             ))}
           </ul>
