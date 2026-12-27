@@ -27,10 +27,10 @@ export function ThemeToggle() {
   }
 
   return (
-    <Button variant="ghost" size="icon-lg" aria-label="Dark mode" aria-pressed={dark} title={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggle}>
+    <Button variant="ghost" size="icon-lg" className="rounded-full hover:bg-primary/20 dark:hover:bg-primary/40" aria-label="Dark mode" aria-pressed={dark} title={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggle}>
       {/* CSS picks the icon, so it is right before React loads. */}
-      <Moon className="dark:hidden" />
-      <Sun className="hidden dark:block" />
+      <Moon className="transition-transform duration-300 ease-out group-hover/button:-rotate-20 motion-reduce:transition-none dark:hidden" />
+      <Sun className="hidden transition-transform duration-300 ease-out group-hover/button:rotate-90 motion-reduce:transition-none dark:block" />
     </Button>
   );
 }

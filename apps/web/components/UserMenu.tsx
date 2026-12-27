@@ -3,6 +3,8 @@
 import { LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
+import { useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -10,9 +12,11 @@ import { useUser } from "@/lib/useUser";
 
 export function UserMenu() {
   const user = useUser();
+  const icon = useRef<HTMLButtonElement>(null);
+  const [leaving, setLeaving] = useState(false);
 
   async function signOut() {
-    await api("/auth/logout", { method: "POST" }).catch(() => undefined);
+    await api("/auth/logout", { method: "POST" });
     window.location.href = "/login";
   }
 
@@ -23,8 +27,8 @@ export function UserMenu() {
         // Not modal, so opening it doesn't lock scrolling and shift the page.
         <DropdownMenu.Root modal={false}>
           <DropdownMenu.Trigger asChild>
-            <Button size="icon-lg" aria-label="Account" className="rounded-full bg-hero text-foreground hover:bg-hero hover:brightness-95 dark:hover:brightness-125 pointer-coarse:size-11">
-              <UserRound />
+            <Button ref={icon} size="icon-lg" aria-label="Account" className="rounded-full bg-hero text-foreground hover:bg-hero hover:brightness-90 dark:hover:brightness-125 pointer-coarse:size-11">
+              <UserRound className="transition-transform duration-300 ease-out group-hover/button:scale-115 motion-reduce:transition-none" />
             </Button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
@@ -40,14 +44,27 @@ export function UserMenu() {
               </DropdownMenu.Label>
               <DropdownMenu.Separator className="mx-1.5 my-1 h-px bg-border" />
               <DropdownMenu.Item
-                onSelect={() => void signOut()}
-                className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 font-medium outline-none data-highlighted:bg-accent pointer-coarse:min-h-11"
+                onSelect={() => setLeaving(true)}
+                className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 font-medium outline-none transition-colors data-highlighted:bg-destructive/10 data-highlighted:text-destructive pointer-coarse:min-h-11"
               >
                 <LogOut aria-hidden="true" className="size-4" /> Sign out
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
+      )}
+      {user && (
+        <ConfirmDialog
+          open={leaving}
+          onOpenChange={setLeaving}
+          title="Sign out?"
+          confirmLabel="Sign out"
+          busyLabel="Signing out…"
+          onConfirm={signOut}
+          returnFocus={icon}
+        >
+          You&apos;ll need your email and password to sign back in. Your documents stay in your account.
+        </ConfirmDialog>
       )}
       {user === null && (
         <>
