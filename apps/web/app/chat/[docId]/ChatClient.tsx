@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUp, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Page";
-import { Button } from "@/components/ui/button";
+import { PromptBond } from "@/components/ui/prompt-bond";
 import { api, ApiError, streamChat, type ChatSource, type DocumentItem } from "@/lib/api";
 import { claimBefore } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
 import { PdfViewer, type CitationTarget } from "./PdfViewer";
+
+/** Questions that suit any document. */
+const SUGGESTIONS = ["What is this document about?", "What are the main points?", "Which dates does it mention?"];
 
 interface Turn {
   question: string;
@@ -103,10 +105,7 @@ export function ChatClient({ docId }: { docId: string }) {
   const update = (i: number, patch: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
     setTurns((prev) => prev.map((t, j) => (j === i ? { ...t, ...(typeof patch === "function" ? patch(t) : patch) } : t)));
 
-  async function onAsk(e: React.FormEvent) {
-    e.preventDefault();
-    const q = question.trim();
-    if (!q || asking) return;
+  async function onAsk(q: string) {
     const index = turns.length;
     setTurns((prev) => [...prev, { question: q, answer: "", sources: [], citations: [], refused: false, model: null, done: false, error: null }]);
     setQuestion("");
@@ -131,7 +130,7 @@ export function ChatClient({ docId }: { docId: string }) {
     return (
       <Page>
         <p className="mb-4 rounded-lg bg-tag-red px-3.5 py-2.5 text-sm text-tag-red-ink">{loadError}</p>
-        <Link href="/documents" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/documents" className="text-sm hover:underline">
           Back to documents
         </Link>
       </Page>
@@ -140,34 +139,29 @@ export function ChatClient({ docId }: { docId: string }) {
   if (!doc) {
     return (
       <Page>
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm">Loading…</p>
       </Page>
     );
   }
 
   const chat = (
-    <section className={cn("flex min-w-0 flex-col gap-8", !target && "mx-auto max-w-3xl")}>
+    <section className={cn("flex min-w-0 flex-col gap-8", !target && "mx-auto max-w-3xl", turns.length === 0 && "min-h-[calc(100dvh-12.5rem)]")}>
       <div className="space-y-3">
-        <Link href="/documents" className="block w-fit text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/documents" className="block w-fit text-sm hover:underline">
           ← Documents
         </Link>
         <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance break-words sm:text-4xl">{doc.title}</h1>
       </div>
 
       {doc.status !== "ready" ? (
-        <p className="rounded-xl bg-muted px-5 py-4 text-sm text-muted-foreground">
+        <p className="rounded-xl bg-card px-5 py-4 text-sm text-muted-foreground">
           {doc.status === "failed"
             ? `This document couldn't be processed. ${doc.error ?? ""}`
             : "This document is still being processed. You can ask questions as soon as it's ready."}
         </p>
       ) : (
         <>
-          {turns.length === 0 && (
-            <p className="rounded-xl bg-muted px-5 py-4 text-sm text-muted-foreground">
-              Answers come only from this document. Each one shows the passages it used, so you can check it.
-            </p>
-          )}
-          <div className="space-y-10 empty:hidden">
+          <div className="space-y-10 rounded-2xl bg-card p-5 shadow-soft empty:hidden sm:p-7">
             {turns.map((t, i) => (
               <article key={i} className="space-y-4">
                 <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-accent px-4 py-2.5 break-words">{t.question}</p>
@@ -203,22 +197,21 @@ export function ChatClient({ docId }: { docId: string }) {
             ))}
           </div>
 
-          <form
-            onSubmit={onAsk}
-            className="sticky bottom-4 flex items-center gap-2 rounded-2xl border border-border bg-card p-2 pl-4 shadow-float focus-within:border-primary focus-within:ring-3 focus-within:ring-ring/25"
+          <PromptBond
+            value={question}
+            onChange={setQuestion}
+            onAsk={(q) => void onAsk(q)}
+            busy={asking}
+            placeholder="Ask about this document"
+            maxLength={2000}
+            suggestions={SUGGESTIONS}
+            compact={turns.length > 0}
           >
-            <input
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a question about this document"
-              maxLength={2000}
-              aria-label="Question"
-              className="min-w-0 flex-1 bg-transparent py-1.5 outline-none placeholder:text-muted-foreground"
-            />
-            <Button type="submit" size="icon-lg" disabled={asking || !question.trim()} aria-label={asking ? "Answering" : "Ask"} className="rounded-full">
-              {asking ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : <ArrowUp />}
-            </Button>
-          </form>
+            <h2 className="text-3xl leading-[1.25] tracking-[-0.025em] text-balance sm:text-4xl">
+              Ask this document. <strong className="block font-bold">See the source.</strong>
+            </h2>
+            <p className="mx-auto mt-3 max-w-md text-pretty">Answers come only from this document. Each one shows the passages it used, so you can check it.</p>
+          </PromptBond>
         </>
       )}
     </section>

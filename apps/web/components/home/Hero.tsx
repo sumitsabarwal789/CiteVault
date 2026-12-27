@@ -32,7 +32,7 @@ export function Hero() {
   return (
     // Starts behind the see-through site header.
     <section className="relative -mt-16 pt-16 text-center">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 bottom-32 -z-10 overflow-hidden bg-hero lg:bottom-80">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 bottom-32 -z-10 overflow-hidden bg-hero lg:bottom-48">
         <div className="absolute inset-0 bg-top bg-repeat-x opacity-25 dark:opacity-10" style={{ backgroundImage: `url("${waves.src}")` }} />
       </div>
 
@@ -43,26 +43,24 @@ export function Hero() {
           <strong className="font-bold">See the source.</strong>
         </h1>
 
-        <ul className="mx-auto mt-8 grid w-fit gap-x-7 gap-y-2 rounded-xl border-2 border-foreground bg-card px-6 py-2.5 text-left text-[15px] font-semibold shadow-soft sm:mt-12 sm:grid-cols-2 lg:flex lg:rounded-full">
+        <div className="mt-7">
+          <StartButtons hero />
+        </div>
+
+        <ul className="mx-auto mt-8 grid w-fit gap-x-7 gap-y-2 text-left text-[15px] font-medium sm:grid-cols-2 lg:flex">
           {CHECKS.map((c) => (
             <li key={c} className="flex items-center gap-2.5">
-              <Check aria-hidden="true" className="size-4.5 shrink-0 text-[#2aa77a]" /> {c}
+              <Check aria-hidden="true" className="size-4.5 shrink-0 text-tag-green-ink" /> {c}
             </li>
           ))}
         </ul>
 
-        {/* Over the preview on wide screens, above it on narrow ones where it would cover the text. */}
-        <div className="relative mt-8 lg:mt-[5.5rem]">
-          <div className="mb-24 lg:absolute lg:inset-x-0 lg:top-[52%] lg:z-10 lg:mb-0 lg:-translate-y-1/2">
-            <StartButtons hero />
+        <div className="relative mt-24 lg:mt-20">
+          <div className="absolute bottom-full left-5 -mb-8 animate-in delay-500 duration-700 fill-mode-backwards slide-in-from-bottom-24 motion-reduce:animate-none">
+            <Mascot />
           </div>
           <div className="relative">
-            <div className="absolute bottom-full left-5 -mb-8 animate-in delay-500 duration-700 fill-mode-backwards slide-in-from-bottom-24 motion-reduce:animate-none">
-              <Mascot />
-            </div>
-            <div className="relative">
-              <AppMockup />
-            </div>
+            <AppMockup />
           </div>
         </div>
       </div>

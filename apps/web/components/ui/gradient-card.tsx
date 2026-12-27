@@ -10,14 +10,14 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
-  "relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl p-8 shadow-sm transition-shadow duration-300 hover:shadow-lg",
+  "relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl p-6 shadow-sm sm:p-8 transition-shadow duration-300 hover:shadow-lg",
   {
     variants: {
       gradient: {
-        orange: "bg-linear-to-br from-orange-100 to-amber-200/50 dark:from-orange-950 dark:to-amber-900/40",
-        gray: "bg-linear-to-br from-slate-100 to-slate-200/50 dark:from-slate-800 dark:to-slate-700/40",
-        purple: "bg-linear-to-br from-purple-100 to-indigo-200/50 dark:from-purple-950 dark:to-indigo-900/40",
-        green: "bg-linear-to-br from-emerald-100 to-teal-200/50 dark:from-emerald-950 dark:to-teal-900/40",
+        orange: "bg-linear-to-br from-orange-100 to-amber-200/50 dark:from-[#33291c] dark:to-[#463620]",
+        gray: "bg-linear-to-br from-slate-100 to-slate-200/50 dark:from-[#222b36] dark:to-[#2b3a4c]",
+        purple: "bg-linear-to-br from-purple-100 to-indigo-200/50 dark:from-[#2b2639] dark:to-[#383052]",
+        green: "bg-linear-to-br from-emerald-100 to-teal-200/50 dark:from-[#1c302a] dark:to-[#22443a]",
       },
     },
     defaultVariants: { gradient: "gray" },
@@ -26,7 +26,7 @@ const cardVariants = cva(
 
 const cardAnimation = {
   rest: { scale: 1, y: 0 },
-  hover: { scale: 1.03, y: -4 },
+  hover: { scale: 1.01, y: -2 },
 };
 
 const imageAnimation = {
@@ -69,7 +69,7 @@ export function GradientCard({ className, gradient, badgeText, badgeColor, title
             </div>
             <Link
               href={ctaHref}
-              className="group mt-6 inline-flex w-fit items-center gap-2 text-sm font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+              className="group mt-14 inline-flex @lg:mt-6 w-fit items-center gap-2 text-sm font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset"
             >
               {ctaText}
               <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />

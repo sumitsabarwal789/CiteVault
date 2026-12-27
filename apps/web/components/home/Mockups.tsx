@@ -52,7 +52,7 @@ export function AppMockup() {
         <Sun className="ml-auto size-3.5" />
         <span className="px-2 max-sm:hidden">you@example.com</span>
       </div>
-      <div className="grid overflow-hidden rounded-t-[10px] rounded-b-lg bg-card md:grid-cols-[1fr_19rem] lg:h-[36rem] lg:grid-cols-[15rem_1fr_19rem]">
+      <div className="grid overflow-hidden rounded-t-[10px] rounded-b-lg bg-card md:grid-cols-[1fr_19rem] lg:h-[29rem] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[15rem_1fr_19rem]">
         <div className="space-y-1 border-r border-border bg-surface p-4 max-lg:hidden">
           <p className="px-2 pt-1 pb-2 text-xs font-semibold text-muted-foreground">Documents</p>
           {FILES.map((f, i) => (
@@ -61,7 +61,7 @@ export function AppMockup() {
               {f.name}
             </p>
           ))}
-          <p className="mt-5 flex items-center justify-center gap-2 rounded-md border-2 border-foreground bg-card py-1.5 font-semibold">
+          <p className="mt-5 flex items-center justify-center gap-2 rounded-md border border-input bg-card py-1.5 font-semibold">
             <Upload className="size-4" /> Upload
           </p>
         </div>

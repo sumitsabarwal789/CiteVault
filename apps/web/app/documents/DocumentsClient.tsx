@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Creature } from "@/components/Creature";
 import { Button } from "@/components/ui/button";
 import { UploadEmpty, type Upload } from "@/components/ui/upload-empty";
 import { api, ApiError, uploadDocument, type DocumentItem, type DocumentStatus } from "@/lib/api";
@@ -21,6 +22,9 @@ const STATUS_CLASS: Record<DocumentStatus, string> = {
   ready: "bg-tag-green text-tag-green-ink",
   failed: "bg-tag-red text-tag-red-ink",
 };
+
+/** Behind the file icons, in turn. The same pastels as the creatures. */
+const ICON_FILL = ["#f7b7a3", "#f6dc9a", "#cbbdf5", "#a8e0c0"];
 
 // The API's default UPLOAD_MAX_BYTES. Checked here too, so a large file is refused before it's sent.
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -95,53 +99,75 @@ export function DocumentsClient() {
     }
   }
 
+  const uploading = uploads.some((u) => !u.error);
+
   return (
     <div className="space-y-6">
       {docs !== null && (
-        <UploadEmpty
-          panelTitle="Upload"
-          meta={docs.length === 0 ? "No documents yet" : `${docs.length} document${docs.length === 1 ? "" : "s"}`}
-          title={docs.length === 0 ? "Nothing uploaded yet" : "Drop files here"}
-          description="Drop files here, or choose them from your computer. You can ask questions as soon as a document is ready."
-          accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
-          limits="PDF, TXT or Markdown, up to 25 MB each"
-          uploads={uploads}
-          onFiles={onFiles}
-          onClearFailed={() => setUploads((prev) => prev.filter((u) => !u.error))}
-          compact={docs.length > 0}
-        />
+        <div className="relative">
+          <Creature color="peach" busy={uploading} className="left-6 sm:left-12" />
+          <Creature color="yellow" busy={uploading} className="right-8 w-14 sm:right-20" />
+          <UploadEmpty
+            title={docs.length === 0 ? "Nothing uploaded yet" : "Drop files here"}
+            description="Drop files here, or choose them from your computer. You can ask questions as soon as a document is ready."
+            accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+            limits="PDF, TXT or Markdown, up to 25 MB each"
+            uploads={uploads}
+            onFiles={onFiles}
+            onClearFailed={() => setUploads((prev) => prev.filter((u) => !u.error))}
+            compact={docs.length > 0}
+          />
+        </div>
       )}
 
       {error && <p className="rounded-lg bg-tag-red px-3.5 py-2.5 text-sm text-tag-red-ink">{error}</p>}
 
-      {docs === null && !error && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {docs === null && !error && <p className="text-center text-sm">Loading…</p>}
       {docs !== null && docs.length > 0 && (
-        <ul className="divide-y divide-border border-y border-border">
-          {docs.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 py-3.5 text-sm sm:gap-4 sm:px-2">
-              <FileText aria-hidden="true" className="size-5 shrink-0 text-primary max-sm:hidden" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold tracking-tight">{d.title}</p>
-                <p className="text-xs text-muted-foreground">
+        <section className="pt-8">
+          <h2 className="flex items-baseline gap-2.5 text-2xl font-bold tracking-[-0.03em]">
+            Your documents <span className="text-base font-medium tracking-normal tabular-nums">{docs.length}</span>
+          </h2>
+          <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {docs.map((d, i) => (
+              <li key={d.id} className="flex flex-col rounded-2xl bg-card p-5 text-sm shadow-soft">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="grid size-10 place-items-center rounded-full text-[#25272d]" style={{ background: ICON_FILL[i % ICON_FILL.length] }}>
+                    <FileText aria-hidden="true" className="size-5" />
+                  </span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_CLASS[d.status]}`}>{STATUS_LABEL[d.status]}</span>
+                </div>
+                <p title={d.title} className="mt-4 line-clamp-2 text-lg leading-snug font-bold tracking-tight break-words">
+                  {d.title}
+                </p>
+                <p className="mt-1 text-xs break-words text-muted-foreground">
                   {formatSize(d.byteSize)}
                   {d.pageCount ? ` · ${d.pageCount} ${d.pageCount === 1 ? "page" : "pages"}` : ""}
-                  {d.status === "failed" && d.error ? ` · ${d.error}` : ""}
                 </p>
-              </div>
-              <span className={`rounded-sm px-1.5 py-0.5 text-xs font-medium ${STATUS_CLASS[d.status]}`}>{STATUS_LABEL[d.status]}</span>
-              {d.status === "ready" ? (
-                <Button asChild variant="secondary">
-                  <Link href={`/chat/${d.id}`}>Ask</Link>
-                </Button>
-              ) : (
-                <span className="w-[54px]" />
-              )}
-              <button type="button" onClick={() => void onDelete(d)} className="rounded-md px-1.5 py-1 text-muted-foreground hover:text-destructive">
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
+                {d.status === "failed" && d.error && <p className="mt-2 text-xs break-words text-destructive">{d.error}</p>}
+                <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                  {d.status === "ready" ? (
+                    <Button asChild className="rounded-full px-5">
+                      <Link href={`/chat/${d.id}`} aria-label={`Ask ${d.title}`}>
+                        Ask
+                      </Link>
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">{d.status === "failed" ? "Not available to ask" : "Ready to ask soon"}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void onDelete(d)}
+                    aria-label={`Delete ${d.title}`}
+                    className="rounded-full px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

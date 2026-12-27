@@ -1,23 +1,23 @@
-import Link from "next/link";
 import { FileSearch, Landmark, Quote, ReceiptText, ScrollText } from "lucide-react";
 import laptopArt from "@/components/home/art/laptop.svg";
 import lockArt from "@/components/home/art/lock.svg";
 import questionArt from "@/components/home/art/question.svg";
 import sourceArt from "@/components/home/art/source.svg";
+import { AskRobot } from "@/components/home/AskRobot";
+import { Footer } from "@/components/home/Footer";
 import { Hero } from "@/components/home/Hero";
 import { StartButtons } from "@/components/home/StartButtons";
-import { Logo } from "@/components/Logo";
 import { GradientCard } from "@/components/ui/gradient-card";
 
 const HEADING = "text-4xl font-bold tracking-[-0.035em] text-balance sm:text-[3.375rem] sm:leading-[1.1]";
 const WIDTH = "mx-auto w-full max-w-[78rem] px-6";
 
 const QUESTIONS = [
-  { icon: ScrollText, color: "#0075de", text: "Find a clause in a contract" },
-  { icon: ReceiptText, color: "#b86e00", text: "Look up a rule in a policy" },
-  { icon: FileSearch, color: "#d8402b", text: "Pull a figure from a report" },
-  { icon: Landmark, color: "#1f8a3d", text: "Check a date in a lease" },
-  { icon: Quote, color: "#4b3fc4", text: "Locate a quote in a paper" },
+  { icon: ScrollText, color: "#a9d3f5", text: "Find a clause in a contract" },
+  { icon: ReceiptText, color: "#f6dc9a", text: "Look up a rule in a policy" },
+  { icon: FileSearch, color: "#f7b7a3", text: "Pull a figure from a report" },
+  { icon: Landmark, color: "#a8e0c0", text: "Check a date in a lease" },
+  { icon: Quote, color: "#cbbdf5", text: "Locate a quote in a paper" },
 ];
 
 const PROMISES = [
@@ -63,13 +63,6 @@ const PROMISES = [
   },
 ] as const;
 
-const FOOTER_LINKS = [
-  { href: "/documents", label: "Documents" },
-  { href: "/login", label: "Sign in" },
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/signup", label: "Create an account" },
-];
-
 export default function HomePage() {
   return (
     <>
@@ -77,11 +70,11 @@ export default function HomePage() {
         <Hero />
 
         <section className={`${WIDTH} pt-24 sm:pt-32`}>
-          <h2 className="text-sm text-muted-foreground">Things to try</h2>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <h2 className="text-2xl font-bold tracking-[-0.03em]">Things to try</h2>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {QUESTIONS.map(({ icon: Icon, color, text }) => (
-              <li key={text} className="rounded-xl border border-border p-6 max-lg:flex max-lg:items-center max-lg:gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full text-white" style={{ background: color }}>
+              <li key={text} className="rounded-2xl bg-muted p-5 sm:max-lg:last:col-span-2 max-lg:flex max-lg:items-center max-lg:gap-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full text-[#25272d]" style={{ background: color }}>
                   <Icon aria-hidden="true" className="size-5" />
                 </span>
                 <span className="block leading-6 font-bold text-balance lg:mt-6">{text}</span>
@@ -101,31 +94,21 @@ export default function HomePage() {
           </ul>
         </section>
 
-        <section className="bg-muted px-6 py-24 text-center sm:py-36">
-          <h2 className="mb-5 text-4xl font-bold tracking-[-0.035em] text-balance sm:text-[2.625rem]">Ask your first question.</h2>
-          <StartButtons />
+        <section className="bg-muted py-16 sm:py-20">
+          <div className={`${WIDTH} grid items-center gap-10 lg:grid-cols-2 lg:gap-16`}>
+            <div className="text-center lg:text-left">
+              <h2 className={HEADING}>Ask your first question.</h2>
+              <p className="mx-auto mt-5 mb-8 max-w-md text-lg text-pretty text-muted-foreground lg:mx-0">
+                Add a document and ask about it in your own words. The answer comes with the passages it used.
+              </p>
+              <StartButtons />
+            </div>
+            <AskRobot />
+          </div>
         </section>
       </main>
 
-      <footer className={`${WIDTH} flex flex-wrap items-start justify-between gap-x-16 gap-y-10 py-16`}>
-        <div>
-          <p className="flex items-center gap-3 text-2xl font-bold tracking-tight">
-            <Logo className="size-9" /> CiteVault
-          </p>
-          <p className="mt-4 text-sm text-muted-foreground">Answers that show their source.</p>
-        </div>
-        <nav aria-label="Footer" className="text-sm font-medium">
-          <ul className="grid grid-cols-2 gap-x-16 gap-y-2.5">
-            {FOOTER_LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="hover:text-secondary-foreground">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </footer>
+      <Footer />
     </>
   );
 }

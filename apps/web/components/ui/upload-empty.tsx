@@ -22,8 +22,6 @@ export interface Upload {
 }
 
 interface UploadEmptyProps {
-  panelTitle: string;
-  meta: string;
   title: string;
   description: string;
   accept: string;
@@ -36,8 +34,6 @@ interface UploadEmptyProps {
 }
 
 export function UploadEmpty({
-  panelTitle,
-  meta,
   title,
   description,
   accept,
@@ -78,11 +74,7 @@ export function UploadEmpty({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
-      <header className="border-b border-border px-4 py-3">
-        <p className="text-sm font-semibold">{panelTitle}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{meta}</p>
-      </header>
+    <section className="overflow-hidden rounded-2xl bg-card shadow-float">
       <div className="p-3 sm:p-4">
         <div
           onDragEnter={onDragEnter}
@@ -90,7 +82,7 @@ export function UploadEmpty({
           onDragLeave={onDragLeave}
           onDrop={onDrop}
           className={cn(
-            "rounded-lg border border-dashed px-5 transition-colors duration-200 sm:px-8",
+            "rounded-xl border-2 border-dashed px-5 transition-colors duration-200 sm:px-8",
             over ? "border-primary bg-secondary" : "border-input",
             compact ? "py-7" : "py-14",
           )}
@@ -126,12 +118,12 @@ export function UploadEmpty({
             )}
 
             <motion.div variants={item} className={cn("flex flex-wrap justify-center gap-2", compact ? "mt-4" : "mt-6")}>
-              <Button type="button" size="lg" onClick={() => inputRef.current?.click()}>
+              <Button type="button" size="lg" className="rounded-full px-5" onClick={() => inputRef.current?.click()}>
                 <UploadIcon />
                 Choose files
               </Button>
               {uploads.some((u) => u.error) && (
-                <Button type="button" size="lg" variant="ghost" onClick={onClearFailed}>
+                <Button type="button" size="lg" variant="ghost" className="rounded-full" onClick={onClearFailed}>
                   Clear failed
                 </Button>
               )}
