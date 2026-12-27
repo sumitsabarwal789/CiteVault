@@ -15,12 +15,12 @@ export function UserMenu() {
   }
 
   return (
-    <div className="ml-auto flex min-w-0 items-center gap-2 justify-self-end text-sm max-sm:gap-0.5">
+    <div className="ml-auto flex max-w-full min-w-0 items-center gap-2 justify-self-end text-sm max-sm:gap-0.5">
       <ThemeToggle />
       {user && (
         <>
           <span className="truncate px-1 text-foreground/75 max-sm:hidden">{user.displayName ?? user.email}</span>
-          <Button variant="ghost" className="px-2.5" onClick={() => void signOut()}>
+          <Button variant="ghost" className="px-2.5 max-[22.5rem]:px-1.5 max-[19rem]:px-1 max-[19rem]:text-[13px]" onClick={() => void signOut()}>
             Sign out
           </Button>
         </>

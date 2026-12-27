@@ -159,7 +159,7 @@ export function DocumentsClient() {
                     type="button"
                     onClick={() => void onDelete(d)}
                     aria-label={`Delete ${d.title}`}
-                    className="rounded-full px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+                    className="rounded-full px-2.5 py-1.5 pointer-coarse:min-h-11 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
                   >
                     Delete
                   </button>

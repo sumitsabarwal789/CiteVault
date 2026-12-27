@@ -20,7 +20,7 @@ function Links({ links }: { links: typeof LINKS }) {
     <ul>
       {links.map((l) => (
         <li key={l.href}>
-          <Link href={l.href} className="inline-block py-2 underline-offset-4 hover:underline">
+          <Link href={l.href} className="inline-block py-2 pointer-coarse:py-3 underline-offset-4 hover:underline">
             {l.label}
           </Link>
         </li>

@@ -102,6 +102,8 @@ export interface CompanionRobotProps extends Omit< ComponentPropsWithoutRef< 'di
   reducedMotion?: boolean
   /** Accessible name of the robot. Default `'Companion robot'` */
   label?: string
+  /** Called once the first frames have been drawn */
+  onReady?: () => void
 }
 
 // What drives the robot each frame; the component writes it, the scene only reads it
@@ -1165,21 +1167,37 @@ const Redraw = () => {
   return null
 }
 
-interface SceneProps extends RobotProps {
-  running: boolean
+// Waits for the third frame: by then the studio light has been rendered and the materials compiled
+const Ready = ({ onReady }: { onReady?: () => void }) => {
+  const frames = useRef(0)
+
+  useFrame(({ invalidate }) => {
+    if (frames.current >= 3) return
+    frames.current += 1
+    if (frames.current === 3) onReady?.()
+    else invalidate()
+  })
+
+  return null
 }
 
-const Scene = ({ running, ...robot }: SceneProps) => (
+interface SceneProps extends RobotProps {
+  running: boolean
+  onReady?: () => void
+}
+
+const Scene = ({ running, onReady, ...robot }: SceneProps) => (
   <Canvas
     frameloop={running ? 'always' : 'demand'}
     dpr={[1, MAX_PIXEL_RATIO]}
     // offsetSize ignores CSS transforms on ancestors, so a scaled wrapper can't mis-size the drawing buffer
     resize={{ offsetSize: true }}
-    gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+    gl={{ alpha: true, antialias: true, powerPreference: 'default' }}
     camera={{ position: [0, CAM_Y, CAM_Z], fov: FOV, near: 0.1, far: 40 }}
     onCreated={({ camera }) => camera.lookAt(0, 0.2, 0)}
   >
     <Redraw />
+    <Ready onReady={onReady} />
     <ambientLight intensity={0.25} />
     {/* Soft key from front-left, rim from behind so the white shell separates from what sits behind it */}
     <directionalLight position={[3, 5, 6]} intensity={1.1} />
@@ -1228,6 +1246,7 @@ export function CompanionRobot({
   waveSpeed = 100,
   reducedMotion,
   label = 'Companion robot',
+  onReady,
   className,
   style,
   onClick,
@@ -1478,7 +1497,7 @@ export function CompanionRobot({
       {seen && theme && screenSettings && (
         <div className={`${ROOT_CLASS}__stage`} aria-hidden='true'>
           <SceneBoundary>
-            <Scene running={running} liveRef={liveRef} colors={theme.colors} screenSettings={screenSettings} />
+            <Scene running={running} onReady={onReady} liveRef={liveRef} colors={theme.colors} screenSettings={screenSettings} />
           </SceneBoundary>
         </div>
       )}

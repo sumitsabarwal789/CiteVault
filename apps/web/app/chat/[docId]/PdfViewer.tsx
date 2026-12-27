@@ -3,6 +3,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDocumentFile } from "@/lib/api";
+import { isLowEnd } from "@/lib/device";
 import { closestSentence, matchRuns } from "@/lib/highlight";
 
 export interface CitationTarget {
@@ -102,7 +103,7 @@ export function PdfViewer({ docId, target, onClose }: { docId: string; target: C
           {pdf ? ` of ${pdf.numPages}` : ""}
           {missedId === target.id && <span className="font-normal text-muted-foreground"> · couldn&apos;t locate the exact passage</span>}
         </p>
-        <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={onClose} className="-my-3 -mr-3 px-3 py-3 text-muted-foreground hover:text-foreground">
           Close
         </button>
       </div>
@@ -154,7 +155,7 @@ function PdfPage({ pdf, pageNumber, width, defaultAspect, target, onHighlight }:
     if (!host) return;
     const observer = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), {
       root: host.closest('[role="region"]'),
-      rootMargin: "600px 0px",
+      rootMargin: isLowEnd() ? "200px 0px" : "600px 0px",
     });
     observer.observe(host);
     return () => observer.disconnect();
@@ -172,7 +173,7 @@ function PdfPage({ pdf, pageNumber, width, defaultAspect, target, onHighlight }:
         if (cancelled) return;
         const base = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({ scale: width / base.width });
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const ratio = Math.min(window.devicePixelRatio || 1, isLowEnd() ? 1.5 : 2);
         setAspect(base.height / base.width);
 
         const canvas = document.createElement("canvas");

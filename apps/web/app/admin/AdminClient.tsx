@@ -175,12 +175,12 @@ export function AdminClient() {
               type="button"
               aria-pressed={days === p}
               onClick={() => show(p)}
-              className={cn("rounded-md border-2 px-3.5 py-1.5 font-semibold transition-colors", days === p ? "border-foreground bg-foreground text-background" : "border-input bg-card hover:bg-accent")}
+              className={cn("rounded-md border-2 px-3.5 py-1.5 pointer-coarse:min-h-11 font-semibold transition-colors", days === p ? "border-foreground bg-foreground text-background" : "border-input bg-card hover:bg-accent")}
             >
               {p} days
             </button>
           ))}
-          <button type="button" onClick={() => show(days)} disabled={loading} className="ml-auto rounded-md border-2 border-input bg-card px-3.5 py-1.5 font-semibold transition-colors hover:bg-accent disabled:text-muted-foreground">
+          <button type="button" onClick={() => show(days)} disabled={loading} className="ml-auto rounded-md border-2 border-input bg-card px-3.5 py-1.5 pointer-coarse:min-h-11 font-semibold transition-colors hover:bg-accent disabled:text-muted-foreground">
             {loading ? "Loading…" : "Refresh"}
           </button>
         </div>

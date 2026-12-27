@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Page } from "@/components/Page";
 import { PromptBond } from "@/components/ui/prompt-bond";
 import { api, ApiError, streamChat, type ChatSource, type DocumentItem } from "@/lib/api";
@@ -31,7 +31,7 @@ function PagePill({ source, claim, onOpen }: { source: ChatSource; claim: string
       type="button"
       onClick={() => onOpen(source, claim)}
       aria-label={`Source ${source.n}: show page ${source.pageNumber} in the document`}
-      className="mx-0.5 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium whitespace-nowrap text-secondary-foreground hover:bg-secondary-hover"
+      className="relative mx-0.5 rounded-full bg-secondary pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2.5 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-secondary-foreground hover:bg-secondary-hover"
     >
       p. {source.pageNumber}
     </button>
@@ -65,6 +65,43 @@ function AnswerText({ text, turnIndex, sources, onOpen }: { text: string; turnIn
   );
 }
 
+/** Memoised, so typing and streaming redraw only the answer being written. */
+const TurnView = memo(function TurnView({ turn: t, index, onOpen }: { turn: Turn; index: number; onOpen: OpenCitation }) {
+  return (
+    <article className="space-y-4">
+      <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-accent px-4 py-2.5 break-words">{t.question}</p>
+      {t.answer ? (
+        <AnswerText text={t.answer} turnIndex={index} sources={t.sources} onOpen={onOpen} />
+      ) : (
+        !t.error && <p className="text-sm text-muted-foreground">Thinking…</p>
+      )}
+      {t.error && <p className="text-sm text-destructive">{t.error}</p>}
+      {t.done && !t.refused && t.citations.length > 0 && (
+        <ol className="space-y-3 rounded-xl bg-muted p-4">
+          {t.citations.map((n) => {
+            const s = t.sources.find((src) => src.n === n);
+            if (!s) return null;
+            return (
+              <li key={n} id={`t${index}-s${n}`} className="text-xs leading-relaxed text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  [{n}]
+                </span>{" "}
+                {s.pageNumber && (
+                  <PagePill source={s} claim={claimBefore(t.answer, t.answer.indexOf(`[${n}]`))} onOpen={onOpen} />
+                )}{" "}
+                {s.content.length > 280 ? `${s.content.slice(0, 280)}…` : s.content}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {t.done && !t.error && (
+        <p className="text-xs text-muted-foreground">Answered by CiteVaultAI{t.model && ` (${t.model})`}</p>
+      )}
+    </article>
+  );
+});
+
 export function ChatClient({ docId }: { docId: string }) {
   const [doc, setDoc] = useState<DocumentItem | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -74,10 +111,10 @@ export function ChatClient({ docId }: { docId: string }) {
   const [target, setTarget] = useState<CitationTarget | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const openCitation: OpenCitation = (source, claim) => {
+  const openCitation = useCallback<OpenCitation>((source, claim) => {
     const page = source.pageNumber;
     if (page) setTarget((prev) => ({ id: (prev?.id ?? 0) + 1, page, passage: source.content, claim }));
-  };
+  }, []);
 
   const load = useCallback(() => {
     api<DocumentItem>(`/v1/documents/${docId}`).then(setDoc, (err: unknown) => {
@@ -147,7 +184,7 @@ export function ChatClient({ docId }: { docId: string }) {
   const chat = (
     <section className={cn("flex min-w-0 flex-col gap-8", !target && "mx-auto max-w-3xl", turns.length === 0 && "min-h-[calc(100dvh-12.5rem)]")}>
       <div className="space-y-3">
-        <Link href="/documents" className="block w-fit text-sm hover:underline">
+        <Link href="/documents" className="block w-fit text-sm hover:underline pointer-coarse:py-3">
           ← Documents
         </Link>
         <h1 className="text-3xl font-bold tracking-[-0.03em] text-balance break-words sm:text-4xl">{doc.title}</h1>
@@ -163,37 +200,7 @@ export function ChatClient({ docId }: { docId: string }) {
         <>
           <div className="space-y-10 rounded-2xl bg-card p-5 shadow-soft empty:hidden sm:p-7">
             {turns.map((t, i) => (
-              <article key={i} className="space-y-4">
-                <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-accent px-4 py-2.5 break-words">{t.question}</p>
-                {t.answer ? (
-                  <AnswerText text={t.answer} turnIndex={i} sources={t.sources} onOpen={openCitation} />
-                ) : (
-                  !t.error && <p className="text-sm text-muted-foreground">Thinking…</p>
-                )}
-                {t.error && <p className="text-sm text-destructive">{t.error}</p>}
-                {t.done && !t.refused && t.citations.length > 0 && (
-                  <ol className="space-y-3 rounded-xl bg-muted p-4">
-                    {t.citations.map((n) => {
-                      const s = t.sources.find((src) => src.n === n);
-                      if (!s) return null;
-                      return (
-                        <li key={n} id={`t${i}-s${n}`} className="text-xs leading-relaxed text-muted-foreground">
-                          <span className="font-medium text-foreground">
-                            [{n}]
-                          </span>{" "}
-                          {s.pageNumber && (
-                            <PagePill source={s} claim={claimBefore(t.answer, t.answer.indexOf(`[${n}]`))} onOpen={openCitation} />
-                          )}{" "}
-                          {s.content.length > 280 ? `${s.content.slice(0, 280)}…` : s.content}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-                {t.done && !t.error && (
-                  <p className="text-xs text-muted-foreground">Answered by CiteVaultAI{t.model && ` (${t.model})`}</p>
-                )}
-              </article>
+              <TurnView key={i} turn={t} index={i} onOpen={openCitation} />
             ))}
           </div>
 

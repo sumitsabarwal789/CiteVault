@@ -6,10 +6,10 @@
    one walks along as you type, and they hop while the answer is written. */
 
 import { ArrowUp, LoaderCircle } from "lucide-react";
-import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createMembrane, type Cell, type Tone } from "@/components/ui/membrane";
+import { createSlowCheck, isLowEnd, rememberSlow, useReducedMotion } from "@/lib/device";
 import { cn } from "@/lib/utils";
 
 /** The pill first, matching --card and --input in globals.css, then the creatures. */
@@ -45,7 +45,7 @@ export function PromptBond({ value, onChange, onAsk, busy, placeholder, maxLengt
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const eyesRef = useRef<(HTMLSpanElement | null)[]>([]);
-  const still = useReducedMotion() ?? false;
+  const still = useReducedMotion();
   const [plain, setPlain] = useState(false);
 
   // What the drawing loop reads, so typing doesn't restart it.
@@ -77,12 +77,16 @@ export function PromptBond({ value, onChange, onAsk, busy, placeholder, maxLengt
     let last = 0;
     let time = 0;
     let visible = false;
+    // Slow devices get fewer pixels and half the frames. If that isn't enough, the loop stops.
+    let low = isLowEnd();
+    let stopped = still;
+    let isSlow = createSlowCheck();
 
     function measure() {
       const s = stage!.getBoundingClientRect();
       const f = form!.getBoundingClientRect();
       Object.assign(pill, { x: f.left - s.left + f.width / 2, y: f.top - s.top + f.height / 2, hw: f.width / 2, hh: f.height / 2 });
-      membrane?.resize(s.width, s.height);
+      membrane?.resize(s.width, s.height, low ? 1 : 2);
       if (text) text.font = getComputedStyle(input!).font;
       paint(0);
     }
@@ -144,14 +148,23 @@ export function PromptBond({ value, onChange, onAsk, busy, placeholder, maxLengt
     }
 
     function tick(now: number) {
+      if (isSlow(now)) {
+        rememberSlow();
+        stopped = low;
+        low = true;
+        measure();
+        if (stopped) return;
+      }
+      frame = requestAnimationFrame(tick);
+      if (low && now - last < 30) return;
       paint(Math.min((now - last) / 1000, 0.05));
       last = now;
-      frame = requestAnimationFrame(tick);
     }
     /** Runs only while it can be seen. */
     function schedule() {
       cancelAnimationFrame(frame);
-      if (!visible || still) return;
+      if (!visible || stopped) return;
+      isSlow = createSlowCheck();
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -177,8 +190,8 @@ export function PromptBond({ value, onChange, onAsk, busy, placeholder, maxLengt
       measure();
     }
 
-    // With reduced motion there is no loop, so each change draws one frame.
-    redraw.current = () => still && paint(0);
+    // Without the loop, each change draws one frame.
+    redraw.current = () => stopped && paint(0);
     recolor();
     const sizes = new ResizeObserver(measure);
     sizes.observe(stage);

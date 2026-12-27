@@ -5,12 +5,9 @@
    The original filled its progress bars on a timer. Here the page passes in the real uploads. */
 
 import { useRef, useState } from "react";
-import { motion, useReducedMotion, type Transition, type Variants } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { formatSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-const SPRING: Transition = { type: "spring", stiffness: 260, damping: 20 };
 
 export interface Upload {
   id: number;
@@ -47,12 +44,6 @@ export function UploadEmpty({
   const inputRef = useRef<HTMLInputElement>(null);
   // dragenter and dragleave also fire for every child the pointer crosses, so count them.
   const depth = useRef(0);
-  const reduced = useReducedMotion();
-
-  const stack: Variants = { hidden: {}, shown: { transition: { staggerChildren: reduced ? 0 : 0.055 } } };
-  const item: Variants = reduced
-    ? { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: 0.15 } } }
-    : { hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0, transition: SPRING } };
 
   function onDragEnter(e: React.DragEvent) {
     e.preventDefault();
@@ -87,9 +78,9 @@ export function UploadEmpty({
             compact ? "py-7" : "py-14",
           )}
         >
-          <motion.div variants={stack} initial="hidden" animate="shown" className="flex flex-col items-center text-center">
-            <motion.div variants={item} className={cn("relative grid place-items-center", compact ? "mb-3" : "mb-5")}>
-              {!compact && <Beam reduced={Boolean(reduced)} />}
+          <div className="flex flex-col items-center text-center animate-in duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
+            <div className={cn("relative grid place-items-center", compact ? "mb-3" : "mb-5")}>
+              {!compact && <Beam />}
               <div
                 className={cn(
                   "relative grid place-items-center border border-border bg-card shadow-md",
@@ -98,15 +89,15 @@ export function UploadEmpty({
               >
                 <UploadIcon />
               </div>
-            </motion.div>
+            </div>
 
-            <motion.h2 variants={item} className="text-base font-semibold text-balance">
+            <h2 className="text-base font-semibold text-balance">
               {over ? "Drop to upload" : title}
-            </motion.h2>
+            </h2>
             {!compact && (
-              <motion.p variants={item} className="mt-2 max-w-[46ch] text-sm text-pretty text-muted-foreground">
+              <p className="mt-2 max-w-[46ch] text-sm text-pretty text-muted-foreground">
                 {description}
-              </motion.p>
+              </p>
             )}
 
             {uploads.length > 0 && (
@@ -117,7 +108,7 @@ export function UploadEmpty({
               </ul>
             )}
 
-            <motion.div variants={item} className={cn("flex flex-wrap justify-center gap-2", compact ? "mt-4" : "mt-6")}>
+            <div className={cn("flex flex-wrap justify-center gap-2", compact ? "mt-4" : "mt-6")}>
               <Button type="button" size="lg" className="rounded-full px-5" onClick={() => inputRef.current?.click()}>
                 <UploadIcon />
                 Choose files
@@ -127,11 +118,11 @@ export function UploadEmpty({
                   Clear failed
                 </Button>
               )}
-            </motion.div>
-            <motion.p variants={item} className={cn("text-xs text-muted-foreground", compact ? "mt-3" : "mt-5")}>
+            </div>
+            <p className={cn("text-xs text-muted-foreground", compact ? "mt-3" : "mt-5")}>
               {limits}
-            </motion.p>
-          </motion.div>
+            </p>
+          </div>
 
           <input
             ref={inputRef}
@@ -183,28 +174,11 @@ function UploadRow({ upload }: { upload: Upload }) {
   );
 }
 
-/** Light rising behind the icon. Plays once. */
-function Beam({ reduced }: { reduced: boolean }) {
+/** Light rising behind the icon. */
+function Beam() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
-      <motion.span
-        initial={reduced ? { opacity: 0 } : { opacity: 0, scaleY: 0.3 }}
-        animate={{ opacity: 1, scaleY: 1 }}
-        transition={reduced ? { duration: 0.2 } : { type: "spring", stiffness: 300, damping: 30 }}
-        style={{ originY: 1 }}
-        className="absolute h-39 w-14.5 rounded-full bg-linear-to-t from-foreground/5 to-transparent to-78% blur-[6px]"
-      />
-      {!reduced &&
-        [0, 1, 2].map((i) => (
-          <motion.span
-            key={i}
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: [0, 1, 0], y: -34 - i * 8 }}
-            transition={{ duration: 1.2, delay: 0.1 + i * 0.16, ease: [0.23, 1, 0.32, 1] }}
-            style={{ left: `calc(50% + ${(i - 1) * 18}px)` }}
-            className="absolute size-[3px] rounded-full bg-foreground/10"
-          />
-        ))}
+      <span className="absolute h-39 w-14.5 rounded-full bg-linear-to-t from-foreground/5 to-transparent to-78% blur-[6px]" />
     </div>
   );
 }

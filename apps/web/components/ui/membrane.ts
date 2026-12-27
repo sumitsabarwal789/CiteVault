@@ -79,7 +79,8 @@ void main() {
 `;
 
 export interface Membrane {
-  resize(width: number, height: number): void;
+  /** maxDpr caps the pixels drawn, for slow devices. */
+  resize(width: number, height: number, maxDpr: number): void;
   setTones(tones: Tone[]): void;
   draw(cells: Cell[], time: number): void;
   dispose(): void;
@@ -127,8 +128,8 @@ export function createMembrane(canvas: HTMLCanvasElement): Membrane | null {
   let tones: { fill: number[]; deep: number[] }[] = Array.from({ length: TONES }, () => ({ fill: [1, 1, 1], deep: [0, 0, 0] }));
 
   return {
-    resize(width, height) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    resize(width, height, maxDpr) {
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
