@@ -22,7 +22,7 @@ export function SiteHeader() {
     : user === null
       ? [{ href: "/#how-it-works", label: "How it works" }]
       : [];
-  const isActive = (href: string) => pathname === href || (href === "/documents" && pathname.startsWith("/chat/"));
+  const isActive = (href: string) => pathname === href || (href === "/documents" && pathname?.startsWith("/chat/"));
 
   return (
     // See-through over the home page's coloured hero, until you scroll.

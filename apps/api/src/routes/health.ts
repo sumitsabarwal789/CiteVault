@@ -27,7 +27,7 @@ async function timed(fn: () => Promise<Record<string, unknown> | void>, timeoutM
 
 export function healthRoutes(deps: {
   db: Db;
-  redis: Redis;
+  redis: Redis | null;
   storage: ObjectStorage;
   embeddingDim: number;
   llm: { name: string; configured: boolean };
@@ -47,19 +47,20 @@ export function healthRoutes(deps: {
           }
           return { pgvector: caps.pgvectorVersion, embeddingDim: caps.embeddingDim, iterativeScan: caps.iterativeScan };
         }),
-        timed(async () => {
-          const pong = await deps.redis.ping();
-          if (pong !== "PONG") throw new Error(`unexpected PING reply: ${pong}`);
-        }),
+        deps.redis &&
+          timed(async () => {
+            const pong = await deps.redis?.ping();
+            if (pong !== "PONG") throw new Error(`unexpected PING reply: ${pong}`);
+          }),
         timed(async () => {
           await deps.storage.ping();
           return { driver: deps.storage.driver };
         }),
       ]);
-      const ok = [postgres, redis, storage].every((c) => c.status === "ok");
+      const ok = [postgres, redis, storage].every((c) => !c || c.status === "ok");
       return reply.code(ok ? 200 : 503).send({
         status: ok ? "ok" : "degraded",
-        checks: { postgres, redis, storage },
+        checks: { postgres, ...(redis ? { redis } : {}), storage },
         llm: deps.llm,
       });
     });

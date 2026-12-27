@@ -1,5 +1,8 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+/** The largest upload the API accepts. */
+export const UPLOAD_MAX_MB = Number(process.env.NEXT_PUBLIC_UPLOAD_MAX_MB ?? 25);
+
 export type DocumentStatus = "pending" | "processing" | "ready" | "failed";
 
 export interface DocumentItem {
@@ -69,7 +72,8 @@ export interface AdminOverview {
 /** GET /health. Answers 503 with the same body when a check fails. */
 export interface Health {
   status: "ok" | "degraded";
-  checks: Record<"postgres" | "redis" | "storage", { status: "ok" | "error"; error?: string }>;
+  /** Redis is left out where it isn't used, such as on Vercel. */
+  checks: Partial<Record<"postgres" | "redis" | "storage", { status: "ok" | "error"; error?: string }>>;
 }
 
 export async function fetchHealth(): Promise<Health> {

@@ -66,7 +66,8 @@ export async function runMigrations(databaseUrl: string, dir = MIGRATIONS_DIR): 
 
 // CLI entry: `npm run db:migrate`
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const url = process.env.DATABASE_URL;
+  // Neon also gives a direct address. Its pooled one can lose the lock taken above.
+  const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url) {
     console.error("DATABASE_URL is not set");
     process.exit(1);

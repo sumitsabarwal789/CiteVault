@@ -10,7 +10,7 @@ async function main() {
   // Fail fast on schema/config drift and unreachable storage.
   const db = createPool(env.DATABASE_URL);
   const caps = await assertEmbeddingDim(db, env.EMBEDDING_DIM);
-  const storage = createStorage(env);
+  const storage = createStorage(env, db);
   await storage.init();
 
   const app = await buildApp(env, { db, storage });

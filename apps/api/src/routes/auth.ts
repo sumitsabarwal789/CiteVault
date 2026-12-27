@@ -59,7 +59,7 @@ const registerBody = z.object({
 // change never locks out existing accounts.
 const loginBody = z.object({ email, password: z.string().min(1).max(PASSWORD_MAX) });
 
-export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
+export function authRoutes(deps: { env: Env; db: Db; redis: Redis | null }) {
   const { env, db, redis } = deps;
   const loginError = (code: string) => `${env.WEB_ORIGIN}/login?error=${encodeURIComponent(code)}`;
   const trustedOrigins = [env.WEB_ORIGIN, env.API_PUBLIC_URL];
@@ -76,6 +76,9 @@ export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
       throw new HttpError(403, "CSRF_REJECTED", "Cross-site request rejected");
     }
   };
+
+  /** With SIGNUPS=admin, nobody but the admin can have an account. */
+  const canHaveAccount = (address: string) => env.SIGNUPS === "open" || isAdminEmail(env, address);
 
   /** Sets the session cookie and returns the profile plus the token for API clients. */
   const startSession = async (reply: FastifyReply, userId: string) => {
@@ -94,6 +97,7 @@ export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
     app.post("/auth/register", { config: { public: true, ...authLimit } }, async (request, reply) => {
       assertTrustedOrigin(request);
       const body = registerBody.parse(request.body);
+      if (!canHaveAccount(body.email)) throw new HttpError(403, "SIGNUPS_CLOSED", "Sign-up is closed on this site");
       const passwordHash = await hashPassword(body.password);
       let userId: string;
       try {
@@ -120,6 +124,7 @@ export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
     app.get("/auth/:provider/start", { config: { public: true } }, async (request, reply) => {
       const { provider } = providerParams.parse(request.params);
       if (!enabledProviders(env).includes(provider)) throw notFound(`${provider} sign-in is not enabled`);
+      if (!redis) throw notFound("OAuth sign-in needs Redis");
       const { returnTo } = startQuery.parse(request.query);
 
       const attempt = newAuthAttempt();
@@ -134,6 +139,7 @@ export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
 
     app.get("/auth/:provider/callback", { config: { public: true } }, async (request, reply) => {
       const { provider } = providerParams.parse(request.params);
+      if (!redis) throw notFound("OAuth sign-in needs Redis");
       const q = callbackQuery.safeParse(request.query);
       if (!q.success || !q.data.state) return reply.redirect(loginError("invalid_request"), 302);
 
@@ -147,6 +153,7 @@ export function authRoutes(deps: { env: Env; db: Db; redis: Redis }) {
 
       try {
         const identity = await completeAuth(env, provider as OAuthProviderName, q.data.code, saved.data.verifier);
+        if (!canHaveAccount(identity.email)) return reply.redirect(loginError("signups_closed"), 302);
         const userId = await upsertUserFromIdentity(db, identity);
         const token = await signSession(env, userId);
         reply.setCookie(env.AUTH_COOKIE_NAME, token, sessionCookieOptions(env));

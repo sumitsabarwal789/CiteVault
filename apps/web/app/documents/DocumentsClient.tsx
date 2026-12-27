@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Creature } from "@/components/Creature";
 import { Button } from "@/components/ui/button";
 import { UploadEmpty, type Upload } from "@/components/ui/upload-empty";
-import { api, ApiError, uploadDocument, type DocumentItem, type DocumentStatus } from "@/lib/api";
+import { api, ApiError, UPLOAD_MAX_MB, uploadDocument, type DocumentItem, type DocumentStatus } from "@/lib/api";
 import { formatSize } from "@/lib/format";
 
 const STATUS_LABEL: Record<DocumentStatus, string> = {
@@ -26,13 +26,10 @@ const STATUS_CLASS: Record<DocumentStatus, string> = {
 /** Behind the file icons, in turn. The same pastels as the creatures. */
 const ICON_FILL = ["#f7b7a3", "#f6dc9a", "#cbbdf5", "#a8e0c0"];
 
-// The API's default UPLOAD_MAX_BYTES. Checked here too, so a large file is refused before it's sent.
-const MAX_BYTES = 25 * 1024 * 1024;
-
 /** Dropped files skip the file picker's type filter, so check them before uploading. */
 function fileProblem(file: File): string | undefined {
   if (!/\.(pdf|txt|md|markdown)$/i.test(file.name)) return "Only PDF, TXT and Markdown files work.";
-  if (file.size > MAX_BYTES) return "This file is over 25 MB.";
+  if (file.size > UPLOAD_MAX_MB * 1024 * 1024) return `This file is over ${UPLOAD_MAX_MB} MB.`;
   return undefined;
 }
 
@@ -111,7 +108,7 @@ export function DocumentsClient() {
             title={docs.length === 0 ? "Nothing uploaded yet" : "Drop files here"}
             description="Drop files here, or choose them from your computer. You can ask questions as soon as a document is ready."
             accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
-            limits="PDF, TXT or Markdown, up to 25 MB each"
+            limits={`PDF, TXT or Markdown, up to ${UPLOAD_MAX_MB} MB each`}
             uploads={uploads}
             onFiles={onFiles}
             onClearFailed={() => setUploads((prev) => prev.filter((u) => !u.error))}

@@ -1,5 +1,5 @@
 export interface ObjectStorage {
-  readonly driver: "s3" | "local";
+  readonly driver: "s3" | "postgres" | "local";
   put(key: string, body: Buffer, contentType: string): Promise<void>;
   get(key: string): Promise<Buffer>;
   /** Idempotent: deleting a missing key succeeds. */

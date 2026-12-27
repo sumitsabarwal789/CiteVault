@@ -5,15 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
+    "build": "npm run build -w @citevault/api --prefix ../.. && next build",
     "start": "next start --port 3000",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@citevault/api": "*",
     "@fontsource-variable/inter": "^6.0.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@vercel/functions": "^4.0.8",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.96.0",

@@ -1,13 +1,16 @@
 import type { Env } from "../../config/env.js";
+import type { Db } from "../../db/pool.js";
 import { LocalStorage } from "./local.js";
+import { PostgresStorage } from "./postgres.js";
 import { S3Storage } from "./s3.js";
 import type { ObjectStorage } from "./types.js";
 
 export type { ObjectStorage } from "./types.js";
 export { documentSourceKey } from "./keys.js";
 
-export function createStorage(env: Env): ObjectStorage {
+export function createStorage(env: Env, db: Db): ObjectStorage {
   if (env.STORAGE_DRIVER === "local") return new LocalStorage(env.LOCAL_STORAGE_DIR);
+  if (env.STORAGE_DRIVER === "postgres") return new PostgresStorage(db);
   return new S3Storage({
     bucket: env.S3_BUCKET,
     region: env.S3_REGION,

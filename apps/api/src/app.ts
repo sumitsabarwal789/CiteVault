@@ -33,19 +33,21 @@ export async function buildApp(env: Env, deps: AppDeps = {}): Promise<FastifyIns
   const app = Fastify({
     logger: buildLoggerOptions(env),
     bodyLimit: 1_048_576,
-    trustProxy: env.NODE_ENV === "production",
+    // A function because Fastify ignores a plain number. Safe only if every request comes through the proxy.
+    trustProxy: env.NODE_ENV === "production" ? (_address, hop) => hop < env.TRUST_PROXY_HOPS : false,
     requestIdHeader: "x-request-id",
   });
 
   const db = deps.db ?? createPool(env.DATABASE_URL);
-  const redis = deps.redis ?? createRedis(env.REDIS_URL);
-  const storage = deps.storage ?? createStorage(env);
-  const queue = deps.queue ?? createIngestQueue(env.REDIS_URL);
+  const redis = deps.redis ?? (env.REDIS_URL ? createRedis(env.REDIS_URL) : null);
+  const storage = deps.storage ?? createStorage(env, db);
+  if (!deps.queue && !env.REDIS_URL) throw new Error("REDIS_URL is not set; uploads are queued in Redis");
+  const queue = deps.queue ?? createIngestQueue(env.REDIS_URL!);
   const llm = llmAccessor(env, deps.llm, (err) => app.log.warn({ err }, "cloud model unavailable; answering with Ollama"));
 
   app.addHook("onClose", async () => {
     if (!deps.queue) await queue.close();
-    if (!deps.redis) await redis.quit().catch(() => redis.disconnect());
+    if (redis && !deps.redis) await redis.quit().catch(() => redis.disconnect());
     if (!deps.db) await db.end();
   });
 
@@ -103,9 +105,8 @@ export async function buildApp(env: Env, deps: AppDeps = {}): Promise<FastifyIns
     global: true,
     max: env.RATE_LIMIT_MAX,
     timeWindow: "1 minute",
-    redis,
-    nameSpace: "rl:",
-    skipOnError: true, // Redis down: serve rather than reject everything
+    // Without Redis the counters live in memory, one set per process.
+    ...(redis ? { redis, nameSpace: "rl:", skipOnError: true } : {}), // Redis down: serve rather than reject everything
     keyGenerator: (request) => (request.tenant ? `u:${request.tenant.userId}` : `ip:${request.ip}`),
     errorResponseBuilder: (_request, context) => ({
       statusCode: 429,

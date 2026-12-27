@@ -10,6 +10,7 @@ const ERRORS: Record<string, string> = {
   invalid_state: "That sign-in link expired. Please try again.",
   email_unverified: "Your account needs a verified email address.",
   oauth_failed: "Sign-in failed. Please try again.",
+  signups_closed: "Sign-up is closed on this site.",
   invalid_request: "Sign-in failed. Please try again.",
 };
 

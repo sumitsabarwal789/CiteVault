@@ -89,7 +89,7 @@ describe("BullMQ ingest queue", () => {
             job.data,
           );
         },
-        { connection: { url: env.REDIS_URL, maxRetriesPerRequest: null } },
+        { connection: { url: env.REDIS_URL!, maxRetriesPerRequest: null } },
       );
       worker.on("completed", (job) => {
         if (job.data.docId === doc.id) void worker.close().then(resolve);
@@ -99,11 +99,11 @@ describe("BullMQ ingest queue", () => {
       });
     });
 
-    const queue = createIngestQueue(env.REDIS_URL, queueName);
+    const queue = createIngestQueue(env.REDIS_URL!, queueName);
     await queue.enqueue({ userId, docId: doc.id });
     await done;
     await queue.close();
-    const leftovers = new Queue(queueName, { connection: { url: env.REDIS_URL, maxRetriesPerRequest: null } });
+    const leftovers = new Queue(queueName, { connection: { url: env.REDIS_URL!, maxRetriesPerRequest: null } });
     await leftovers.obliterate({ force: true });
     await leftovers.close();
 

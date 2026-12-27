@@ -14,10 +14,11 @@ import { createStorage } from "./services/storage/index.js";
 
 async function main() {
   const env = loadEnv();
+  if (!env.REDIS_URL) throw new Error("REDIS_URL is not set; the worker takes its jobs from Redis");
   const log = pino(buildLoggerOptions(env)).child({ component: "ingest-worker" });
   const db = createPool(env.DATABASE_URL);
   await assertEmbeddingDim(db, env.EMBEDDING_DIM);
-  const storage = createStorage(env);
+  const storage = createStorage(env, db);
   await storage.init();
   const llm = llmAccessor(env);
   if (!llm.configured) {

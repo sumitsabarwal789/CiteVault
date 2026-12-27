@@ -17,7 +17,8 @@ export interface CloudConfig {
 }
 
 const embeddingsResponse = z.object({
-  data: z.array(z.object({ index: z.number().int(), embedding: z.array(z.number()) })),
+  // Google leaves out an index of 0.
+  data: z.array(z.object({ index: z.number().int().default(0), embedding: z.array(z.number()) })),
   model: z.string(),
   usage: z.object({ prompt_tokens: z.number() }).partial().optional(),
 });

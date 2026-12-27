@@ -32,7 +32,7 @@ function services(health: Health | null, llm: AdminOverview["llm"]): Service[] {
     const c = health?.checks[key];
     return { name, ok: c?.status === "ok", detail: c ? (c.status === "ok" ? "Working" : (c.error ?? "Not responding")) : "Couldn't check" };
   };
-  const list = [check("Database", "postgres"), check("Queue", "redis"), check("File storage", "storage")];
+  const list = [check("Database", "postgres"), ...(!health || health.checks.redis ? [check("Queue", "redis")] : []), check("File storage", "storage")];
   if (llm.cloud) list.push({ name: "Cloud model", ok: llm.cloud.keySet, detail: llm.cloud.keySet ? `API key set for ${llm.cloud.model}` : "No API key" });
   if (llm.ollama) {
     const { status, missing } = llm.ollama;

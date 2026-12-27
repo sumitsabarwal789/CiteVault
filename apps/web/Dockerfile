@@ -5,7 +5,8 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY evals/package.json evals/
-RUN npm ci --workspace @citevault/web --include-workspace-root
+RUN npm ci --workspace @citevault/web --workspace @citevault/api --include-workspace-root
+COPY apps/api apps/api
 COPY apps/web apps/web
 # Baked into the browser bundle: the API address as seen from the user's browser.
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000

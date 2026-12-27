@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "cd ../.. && npm ci --workspace @citevault/web --include-workspace-root",
-  "buildCommand": "npm run build"
+  "installCommand": "cd ../.. && npm ci --workspace @citevault/web --workspace @citevault/api --include-workspace-root",
+  "buildCommand": "npm run build -w @citevault/api --prefix ../.. && node ../api/dist/db/migrate.js && next build"
 }

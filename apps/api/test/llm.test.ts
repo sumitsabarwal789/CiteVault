@@ -74,6 +74,15 @@ describe("CloudProvider", () => {
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer test-key");
   });
 
+  it("accepts Google's reply, which leaves out index 0 and usage", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ model: "m", data: [{ embedding: [1, 0, 0, 0] }, { index: 1, embedding: [0, 1, 0, 0] }] })));
+    const res = await cloud().embed(["a", "b"]);
+    expect(res.embeddings).toEqual([
+      [1, 0, 0, 0],
+      [0, 1, 0, 0],
+    ]);
+  });
+
   it("rejects embeddings with the wrong dimension", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ model: "m", data: [{ index: 0, embedding: [1, 2] }] })));
     await expect(cloud().embed(["a"])).rejects.toThrow(/dimensions/);

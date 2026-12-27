@@ -19,7 +19,7 @@ beforeAll(async () => {
   env = testEnv({ GITHUB_CLIENT_ID: "gh-client", GITHUB_CLIENT_SECRET: "gh-secret" });
   await runMigrations(env.DATABASE_URL);
   db = createPool(env.DATABASE_URL);
-  redis = new Redis(env.REDIS_URL);
+  redis = new Redis(env.REDIS_URL!);
   app = await buildApp(env, { db, redis, storage: tempStorage(), queue: new FakeQueue() });
   await app.ready();
 });

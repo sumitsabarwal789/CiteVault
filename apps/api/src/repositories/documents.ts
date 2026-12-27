@@ -128,6 +128,19 @@ export async function setDocumentStatus(
 }
 
 /**
+ * Marks documents that stopped halfway as failed, for hosts where processing can be cut off.
+ * Covers every user, so it's for startup only. No function there runs longer than 10 minutes.
+ */
+export async function failInterruptedDocuments(db: Db): Promise<number> {
+  const { rowCount } = await db.query(
+    `UPDATE documents
+        SET status = 'failed', error = 'Processing was interrupted. Delete this document and upload it again'
+      WHERE status IN ('pending', 'processing') AND updated_at < now() - interval '10 minutes'`,
+  );
+  return rowCount ?? 0;
+}
+
+/**
  * Deletes a document (chunks cascade) if owned by the scoped user.
  * Returns its storage key so the caller can remove the object, or null if nothing was deleted.
  */

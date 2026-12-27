@@ -76,6 +76,30 @@ npx @21st-dev/cli add <author>/<component>    # free accounts have a small daily
 `.21st/` describes the app's design to 21st's search. After changing colors or adding components, run
 `npx @21st-dev/cli init --design-context --refresh`.
 
+## Deploying to Vercel
+
+Set up for one person. The website and the API are one Vercel project at one address. There's no worker or
+Redis: uploads are processed right after they arrive, and files are kept in the Postgres database.
+
+1. In Vercel, import the repo and set **Root Directory** to `apps/web`.
+2. Under Storage, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL`.
+3. Add the variables in `.env.vercel.example`, then deploy (or redeploy). Each build applies new migrations.
+4. Open `https://<your site>/api/health`. It should say `"status":"ok"`.
+5. **Sign up straight away** with your `ADMIN_EMAIL`. Nobody else can create an account, but the email isn't
+   verified, so be the first to use it. Choose a long password.
+
+Good to know:
+
+- Files can be up to 4 MB, because Vercel refuses larger requests.
+- Documents on your computer aren't copied over. Upload them again.
+- If processing is cut off, the document shows as failed after about 10 minutes. Delete it and upload it again.
+- Changing the embedding model means uploading every document again.
+- Preview deployments use the same database if you connect it to them. Connect it to Production only to avoid that.
+
+To run it with a separate API and worker instead, use `apps/api/Dockerfile` (worker: `node dist/worker.js`,
+migrations: `node dist/db/migrate.js`) with `NODE_ENV=production`. Don't put `docker-compose.yml` on a public
+server as it is: it uses development passwords and opens the database ports.
+
 ## Checks
 
 ```bash

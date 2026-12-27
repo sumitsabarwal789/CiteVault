@@ -18,8 +18,16 @@ const envSchema = z
     /** Origin of the web app: CORS allow-list, CSRF check, post-login redirect. */
     WEB_ORIGIN: origin.default("http://localhost:3000"),
 
+    /**
+     * Production only: how many proxies sit between the internet and this API. The client IP used for
+     * rate limits is read that many steps back in X-Forwarded-For. Too high lets callers fake their IP;
+     * too low makes everyone share one. Use 0 if the API can be reached without going through a proxy.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
+
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-    REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+    /** Needed by the worker and OAuth. Without it, rate limits are counted per process. */
+    REDIS_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^rediss?$/ }).optional()),
 
     // ---- Auth / sessions ----
     AUTH_JWT_SECRET: z.string().min(32, "AUTH_JWT_SECRET must be at least 32 characters"),
@@ -34,6 +42,9 @@ const envSchema = z
 
     /** The account with this email can open /admin. Leave empty for no admin. */
     ADMIN_EMAIL: z.preprocess(emptyToUndefined, z.string().trim().pipe(z.email()).optional()),
+
+    /** "admin": only ADMIN_EMAIL can create an account. */
+    SIGNUPS: z.enum(["open", "admin"]).default("open"),
 
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
@@ -54,7 +65,7 @@ const envSchema = z
     DAILY_GENERATION_TOKEN_CAP: z.coerce.number().int().positive().default(200_000),
 
     // ---- Object storage ----
-    STORAGE_DRIVER: z.enum(["s3", "local"]).default("s3"),
+    STORAGE_DRIVER: z.enum(["s3", "postgres", "local"]).default("s3"),
     /** Leave empty for AWS S3; set for S3-compatible servers (SeaweedFS, R2, ...). */
     S3_ENDPOINT: z.preprocess(emptyToUndefined, z.url().optional()),
     S3_REGION: z.string().min(1).default("us-east-1"),
@@ -109,13 +120,25 @@ const envSchema = z
     if (prod && env.LLM_PROVIDER === "cloud" && !env.CLOUD_LLM_API_KEY) {
       ctx.addIssue({ code: "custom", path: ["CLOUD_LLM_API_KEY"], message: "required when LLM_PROVIDER=cloud in production" });
     }
+    for (const name of ["API_PUBLIC_URL", "WEB_ORIGIN"] as const) {
+      // Also catches the localhost defaults. The Secure cookie needs https anyway.
+      if (prod && !env[name].startsWith("https://")) {
+        ctx.addIssue({ code: "custom", path: [name], message: "must be the public https:// address in production" });
+      }
+    }
     if (prod && env.STORAGE_DRIVER === "local") {
       ctx.addIssue({ code: "custom", path: ["STORAGE_DRIVER"], message: "local storage is not allowed in production" });
     }
     if (Boolean(env.S3_ACCESS_KEY_ID) !== Boolean(env.S3_SECRET_ACCESS_KEY)) {
       ctx.addIssue({ code: "custom", path: ["S3_SECRET_ACCESS_KEY"], message: "set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither" });
     }
+    if (env.SIGNUPS === "admin" && !env.ADMIN_EMAIL) {
+      ctx.addIssue({ code: "custom", path: ["ADMIN_EMAIL"], message: "required when SIGNUPS=admin, or nobody could sign up" });
+    }
     for (const p of ["GITHUB", "GOOGLE"] as const) {
+      if (env[`${p}_CLIENT_ID`] && !env.REDIS_URL) {
+        ctx.addIssue({ code: "custom", path: ["REDIS_URL"], message: `required for ${p} sign-in` });
+      }
       if (Boolean(env[`${p}_CLIENT_ID`]) !== Boolean(env[`${p}_CLIENT_SECRET`])) {
         ctx.addIssue({ code: "custom", path: [`${p}_CLIENT_SECRET`], message: `set both ${p}_CLIENT_ID and ${p}_CLIENT_SECRET, or neither` });
       }
