@@ -36,6 +36,32 @@ describe("vercelEnv", () => {
     expect(env.REDIS_URL).toBeUndefined();
   });
 
+  it("ignores settings pasted from a local .env", () => {
+    const env = loadEnv(
+      vercelEnv({
+        ...base,
+        LLM_PROVIDER: "auto",
+        REDIS_URL: "redis://localhost:6379",
+        WEB_ORIGIN: "http://localhost:3000",
+        STORAGE_DRIVER: "s3",
+        S3_ENDPOINT: "http://localhost:8333",
+        UPLOAD_MAX_BYTES: "",
+      }),
+    );
+    expect(env).toMatchObject({
+      LLM_PROVIDER: "cloud",
+      STORAGE_DRIVER: "postgres",
+      WEB_ORIGIN: "https://citevault.vercel.app",
+      UPLOAD_MAX_BYTES: 4 * 1024 * 1024,
+    });
+    expect(env.REDIS_URL).toBeUndefined();
+  });
+
+  it("keeps real services", () => {
+    const real = { REDIS_URL: "rediss://default:p@eu.upstash.io:6379", LLM_PROVIDER: "auto", OLLAMA_BASE_URL: "https://ollama.example.com/v1" };
+    expect(vercelEnv({ ...base, ...real })).toMatchObject(real);
+  });
+
   it("uses a preview's own address", () => {
     expect(vercelEnv({ ...base, VERCEL_ENV: "preview" }).WEB_ORIGIN).toBe("https://citevault-abc.vercel.app");
   });

@@ -20,8 +20,24 @@ export interface Platform {
   attachDatabasePool(pool: Db): void;
 }
 
-/** Defaults that suit Vercel. Anything set in the project settings wins. */
-export function vercelEnv(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+const isLocal = (url: string | undefined) => !url || /\/\/([^/@]*@)?(localhost|127\.0\.0\.1|\[::1\]|host\.docker\.internal)([:/]|$)/.test(url);
+
+/**
+ * Drops empty settings and ones that only work on a developer's computer, in case
+ * a local .env was pasted into Vercel. "auto" is one: it indexes documents with Ollama.
+ */
+function withoutLocal(settings: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const source = Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== "")) as NodeJS.ProcessEnv;
+  if (isLocal(source.REDIS_URL)) delete source.REDIS_URL;
+  if (isLocal(source.WEB_ORIGIN)) delete source.WEB_ORIGIN;
+  if (source.LLM_PROVIDER !== "cloud" && isLocal(source.OLLAMA_BASE_URL)) delete source.LLM_PROVIDER;
+  if (source.S3_ENDPOINT && isLocal(source.S3_ENDPOINT)) delete source.STORAGE_DRIVER;
+  return source;
+}
+
+/** Defaults that suit Vercel. Anything else set in the project settings wins. */
+export function vercelEnv(settings: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const source = withoutLocal(settings);
   // Previews have their own address, and sign-in only accepts the address it knows.
   const host = source.VERCEL_ENV === "preview" ? source.VERCEL_URL : source.VERCEL_PROJECT_PRODUCTION_URL;
   const origin = source.WEB_ORIGIN || (host ? `https://${host}` : undefined);
