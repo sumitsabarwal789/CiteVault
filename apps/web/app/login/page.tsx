@@ -1,7 +1,5 @@
-import { AuthForm } from "./AuthForm";
-import { Page } from "@/components/Page";
 import { safeReturnTo } from "@/lib/returnTo";
-import { LoginButtons } from "./LoginButtons";
+import { AuthPage } from "./AuthPage";
 
 export const metadata = { title: "Sign in · CiteVault" };
 
@@ -17,15 +15,6 @@ const ERRORS: Record<string, string> = {
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; returnTo?: string }> }) {
   const { error, returnTo } = await searchParams;
   const message = error ? (ERRORS[error] ?? ERRORS.oauth_failed) : null;
-  const target = safeReturnTo(returnTo);
 
-  return (
-    <Page narrow title="Sign in" description="Welcome back.">
-      <div className="space-y-6">
-      {message && <p className="rounded-lg bg-tag-red px-3.5 py-2.5 text-sm text-tag-red-ink">{message}</p>}
-      <AuthForm mode="login" returnTo={target} />
-      <LoginButtons returnTo={target} />
-      </div>
-    </Page>
-  );
+  return <AuthPage mode="login" intro="Welcome back." title="Sign in to CiteVault." returnTo={safeReturnTo(returnTo)} error={message} />;
 }

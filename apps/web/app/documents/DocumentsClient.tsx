@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { UploadEmpty, type Upload } from "@/components/ui/upload-empty";
 import { api, ApiError, UPLOAD_MAX_MB, uploadDocument, type DocumentItem, type DocumentStatus } from "@/lib/api";
 import { formatSize } from "@/lib/format";
+import { DeleteDocument } from "./DeleteDocument";
 
 const STATUS_LABEL: Record<DocumentStatus, string> = {
   pending: "Queued",
@@ -86,16 +87,6 @@ export function DocumentsClient() {
     }
   }
 
-  async function onDelete(doc: DocumentItem) {
-    if (!window.confirm(`Delete "${doc.title}"? This can't be undone.`)) return;
-    try {
-      await api(`/v1/documents/${doc.id}`, { method: "DELETE" });
-      await load();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
   const uploading = uploads.some((u) => !u.error);
 
   return (
@@ -152,14 +143,7 @@ export function DocumentsClient() {
                   ) : (
                     <span className="text-xs text-muted-foreground">{d.status === "failed" ? "Not available to ask" : "Ready to ask soon"}</span>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => void onDelete(d)}
-                    aria-label={`Delete ${d.title}`}
-                    className="rounded-full px-2.5 py-1.5 pointer-coarse:min-h-11 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
-                  >
-                    Delete
-                  </button>
+                  <DeleteDocument doc={d} onDeleted={load} />
                 </div>
               </li>
             ))}

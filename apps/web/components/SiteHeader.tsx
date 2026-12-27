@@ -25,8 +25,9 @@ export function SiteHeader() {
   const isActive = (href: string) => pathname === href || (href === "/documents" && pathname?.startsWith("/chat/"));
 
   return (
-    // See-through over the home page's coloured hero, until you scroll.
-    <header className={cn("sticky top-0 z-20 transition-colors", pathname === "/" && atTop ? "bg-transparent" : "bg-background")}>
+    // See-through over the home page's coloured hero, until you scroll. The margin and padding
+    // cover the gap left by the scrollbar, which a dialog hides while it is open.
+    <header className={cn("sticky top-0 z-20 mr-[calc(-1*var(--removed-body-scroll-bar-size,0px))] pr-(--removed-body-scroll-bar-size) transition-colors", pathname === "/" && atTop ? "bg-transparent" : "bg-background")}>
       <div className="flex h-16 items-center gap-1 px-3 max-[22.5rem]:px-2 max-[19rem]:gap-0 sm:grid sm:gap-2 sm:grid-cols-[1fr_auto_minmax(0,1fr)] sm:px-6">
         <Link href="/" className="flex items-center gap-2.5 justify-self-start rounded-lg text-lg pointer-coarse:py-1.5 font-bold tracking-tight">
           <Logo />

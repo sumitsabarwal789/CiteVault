@@ -26,7 +26,7 @@ export function LoginButtons({ returnTo }: { returnTo: string }) {
         <span className="h-px flex-1 bg-border" />
       </div>
       {providers.map((p) => (
-        <Button key={p} asChild size="lg" variant="outline" className="w-full">
+        <Button key={p} asChild size="lg" variant="outline" className="h-11 w-full rounded-full">
           <a href={loginUrl(p, returnTo)}>{LABELS[p] ?? p}</a>
         </Button>
       ))}
